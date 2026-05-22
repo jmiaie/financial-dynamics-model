@@ -21,7 +21,9 @@ from financial_dynamics.data_loader import fetch_ohlcv
 from financial_dynamics.types import Regime, REGIME_NAMES
 from financial_dynamics.signals.detector import SignalDetector, SignalType
 from financial_dynamics.visualization.phase_space_3d import build_phase_space_3d
+from financial_dynamics.visualization.regime_duration import build_regime_duration_chart_plotly
 from financial_dynamics.visualization.regime_vol_map import build_regime_vol_map_plotly
+from financial_dynamics.visualization.signal_timeline import build_signal_timeline_plotly
 
 # Color scheme: slate and teal
 COLOR_SCHEME = {
@@ -742,6 +744,28 @@ def main():
         else:
             st.info("Insufficient data for regime-volatility mapping (need ≥10 valid bars).")
 
+        # Regime Duration Analysis
+        st.divider()
+        st.subheader("⏱️ Regime Duration Analysis")
+        st.caption(
+            "How long the model stays in each regime — average durations, "
+            "distribution spread, and a full timeline of regime runs."
+        )
+
+        dur_figures = build_regime_duration_chart_plotly(results)
+        if dur_figures:
+            dur_col1, dur_col2 = st.columns(2)
+            with dur_col1:
+                if "avg_duration" in dur_figures:
+                    st.plotly_chart(dur_figures["avg_duration"], use_container_width=True)
+            with dur_col2:
+                if "duration_dist" in dur_figures:
+                    st.plotly_chart(dur_figures["duration_dist"], use_container_width=True)
+            if "timeline" in dur_figures:
+                st.plotly_chart(dur_figures["timeline"], use_container_width=True)
+        else:
+            st.info("Insufficient data for regime duration analysis (need ≥10 valid bars).")
+
         # Forecast section
         st.divider()
         st.subheader("🔮 Regime Forecast")
@@ -831,6 +855,16 @@ def main():
                 )
         else:
             st.info("No signals detected yet. Data is still warming up or regime is stable.")
+
+        # Signal timeline visualization
+        if signals:
+            st.caption("Interactive signal timeline — marker size reflects confidence.")
+            sig_figures = build_signal_timeline_plotly(results, signals)
+            if sig_figures:
+                if "price_signals" in sig_figures:
+                    st.plotly_chart(sig_figures["price_signals"], use_container_width=True)
+                if "event_scatter" in sig_figures:
+                    st.plotly_chart(sig_figures["event_scatter"], use_container_width=True)
 
         # Data inspector
         with st.expander("📋 Data Inspector"):

@@ -2,6 +2,7 @@
 
 import matplotlib
 import numpy as np
+import pandas as pd
 import pytest
 
 matplotlib.use("Agg")
@@ -13,9 +14,17 @@ from financial_dynamics.types import Regime
 from financial_dynamics.visualization.dashboard import SystemDashboard
 from financial_dynamics.visualization.phase_space import PhaseSpacePlotter
 from financial_dynamics.visualization.phase_space_3d import build_phase_space_3d
+from financial_dynamics.visualization.regime_duration import (
+    build_regime_duration_chart,
+    build_regime_duration_chart_plotly,
+)
 from financial_dynamics.visualization.regime_vol_map import (
     build_regime_vol_map,
     build_regime_vol_map_plotly,
+)
+from financial_dynamics.visualization.signal_timeline import (
+    build_signal_timeline,
+    build_signal_timeline_plotly,
 )
 from financial_dynamics.visualization.trajectory import TrajectoryPlotter
 from financial_dynamics.visualization.vector_field import VectorFieldPlotter
@@ -315,3 +324,135 @@ class TestRegimeVolMap:
 
         assert callable(build_regime_vol_map)
         assert callable(build_regime_vol_map_plotly)
+
+
+class TestRegimeDuration:
+    @pytest.fixture
+    def pipeline_results(self, synthetic_ohlcv):
+        df, _ = synthetic_ohlcv
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        return results, pipeline
+
+    def test_matplotlib_returns_figure(self, pipeline_results):
+        results, _ = pipeline_results
+        fig = build_regime_duration_chart(results)
+        assert isinstance(fig, plt.Figure)
+        assert len(fig.axes) >= 3
+        plt.close(fig)
+
+    def test_matplotlib_insufficient_data(self):
+        import pandas as pd
+
+        sparse = pd.DataFrame({"risk_adjusted_regime": ["CALM_TREND"] * 3})
+        fig = build_regime_duration_chart(sparse)
+        assert isinstance(fig, plt.Figure)
+        plt.close(fig)
+
+    def test_plotly_returns_dict(self, pipeline_results):
+        results, _ = pipeline_results
+        figures = build_regime_duration_chart_plotly(results)
+        assert isinstance(figures, dict)
+        expected_keys = {"avg_duration", "duration_dist", "timeline"}
+        assert expected_keys == set(figures.keys())
+
+    def test_plotly_figures_have_data(self, pipeline_results):
+        results, _ = pipeline_results
+        figures = build_regime_duration_chart_plotly(results)
+        for key, fig in figures.items():
+            assert len(fig.data) >= 1, f"{key} has no traces"
+
+    def test_plotly_insufficient_data(self):
+        import pandas as pd
+
+        sparse = pd.DataFrame({"risk_adjusted_regime": ["CALM_TREND"] * 3})
+        figures = build_regime_duration_chart_plotly(sparse)
+        assert figures == {}
+
+    def test_exports_available(self):
+        from financial_dynamics.visualization import (
+            build_regime_duration_chart,
+            build_regime_duration_chart_plotly,
+        )
+
+        assert callable(build_regime_duration_chart)
+        assert callable(build_regime_duration_chart_plotly)
+
+
+class TestSignalTimeline:
+    @pytest.fixture
+    def pipeline_with_signals(self, synthetic_ohlcv):
+        from financial_dynamics.signals.detector import SignalDetector
+        from financial_dynamics.types import BarState, RegimeProbabilities
+
+        df, _ = synthetic_ohlcv
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+
+        detector = SignalDetector()
+        signals = []
+        for idx, row in results.iterrows():
+            bar_state = BarState(
+                timestamp=idx,
+                ohlcv=row.to_dict(),
+                stabilized_regime=Regime[row["stabilized_regime"]]
+                if pd.notna(row.get("stabilized_regime"))
+                else None,
+                risk_adjusted_regime=Regime[row["risk_adjusted_regime"]]
+                if pd.notna(row.get("risk_adjusted_regime"))
+                else None,
+            )
+            prob_cols = [f"post_prob_{r.name}" for r in Regime]
+            if all(col in row.index for col in prob_cols):
+                bar_state.posterior_probabilities = RegimeProbabilities(probs=row[prob_cols].values)
+            signals.extend(detector.check(bar_state))
+
+        return results, signals
+
+    def test_matplotlib_returns_figure(self, pipeline_with_signals):
+        results, signals = pipeline_with_signals
+        fig = build_signal_timeline(results, signals)
+        assert isinstance(fig, plt.Figure)
+        assert len(fig.axes) >= 2
+        plt.close(fig)
+
+    def test_matplotlib_empty_signals(self, synthetic_ohlcv):
+        df, _ = synthetic_ohlcv
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        fig = build_signal_timeline(results, [])
+        assert isinstance(fig, plt.Figure)
+        plt.close(fig)
+
+    def test_plotly_returns_dict(self, pipeline_with_signals):
+        results, signals = pipeline_with_signals
+        figures = build_signal_timeline_plotly(results, signals)
+        assert isinstance(figures, dict)
+        if signals:
+            assert "price_signals" in figures
+            assert "event_scatter" in figures
+
+    def test_plotly_empty_signals(self, synthetic_ohlcv):
+        df, _ = synthetic_ohlcv
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        figures = build_signal_timeline_plotly(results, [])
+        assert figures == {}
+
+    def test_plotly_dark_template(self, pipeline_with_signals):
+        results, signals = pipeline_with_signals
+        figures = build_signal_timeline_plotly(results, signals)
+        for key, fig in figures.items():
+            bg = fig.layout.template.layout.paper_bgcolor
+            assert bg is not None or "rgb(17,17,17)" in str(
+                fig.layout.template
+            ), f"{key} not dark themed"
+
+    def test_exports_available(self):
+        from financial_dynamics.visualization import (
+            build_signal_timeline,
+            build_signal_timeline_plotly,
+        )
+
+        assert callable(build_signal_timeline)
+        assert callable(build_signal_timeline_plotly)

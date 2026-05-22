@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-05-22
+
+### Added
+
+- **Regime Duration Analysis** — 3-panel visualization (avg duration bars, distribution box plots, stacked timeline) with matplotlib and Plotly versions
+- **Signal Timeline** — 2-panel signal event visualization (price/vol with signal markers, event scatter plot) with matplotlib and Plotly versions
+- **Expanded Public API** — Top-level exports now include `PipelineConfig`, `BacktestEvaluator`, `Calibrator`, `HyperparameterTuner`, `SystemDashboard`, `build_phase_space_3d`, `build_regime_vol_map`, `fetch_ohlcv`, `fetch_multi_asset`
+- **Auto-Mirror CI** — GitHub Actions workflow mirrors private repo to public on every push to main
+- **CLAUDE.md** — Project documentation for Claude Code with architecture overview, standards, and testing guidance
+
+### Changed
+
+- Version bumped to 1.2.0
+- Test count: 283 → 296 across 24 test files
+- Streamlit dashboard: added Regime Duration Analysis and Signal Timeline sections
+- CLI version test uses dynamic `__version__` instead of hardcoded string
+- Visualization `__init__.py` exports all chart builders
+
 ## [1.1.0] - 2026-05-20
 
 ### Added
@@ -66,5 +84,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Multi-language Documentation** — English, Chinese, Japanese, Korean, Spanish, Portuguese
 - **CI/CD** — GitHub Actions for testing (Python 3.10-3.13), linting, build verification, automated PyPI publishing
 
+[1.2.0]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jmiaie/financial-dynamics-model/releases/tag/v1.0.0

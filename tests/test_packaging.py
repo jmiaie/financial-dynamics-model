@@ -29,8 +29,42 @@ class TestPackageMetadata:
             "SignalType",
             "NUM_REGIMES",
             "REGIME_NAMES",
+            "PipelineConfig",
+            "BacktestEvaluator",
+            "Calibrator",
+            "HyperparameterTuner",
+            "SystemDashboard",
+            "build_phase_space_3d",
+            "build_regime_vol_map",
+            "fetch_ohlcv",
+            "fetch_multi_asset",
         }
         assert expected.issubset(set(financial_dynamics.__all__))
+
+    def test_top_level_imports(self):
+        from financial_dynamics import (
+            BacktestEvaluator,
+            Calibrator,
+            FinancialDynamicsPipeline,
+            HyperparameterTuner,
+            PipelineConfig,
+            Regime,
+            SystemDashboard,
+            build_phase_space_3d,
+            build_regime_vol_map,
+            fetch_ohlcv,
+        )
+
+        assert callable(FinancialDynamicsPipeline)
+        assert callable(PipelineConfig)
+        assert callable(BacktestEvaluator)
+        assert callable(Calibrator)
+        assert callable(HyperparameterTuner)
+        assert callable(SystemDashboard)
+        assert callable(build_phase_space_3d)
+        assert callable(build_regime_vol_map)
+        assert callable(fetch_ohlcv)
+        assert len(Regime) == 4
 
     def test_py_typed_marker_exists(self):
         pkg_dir = Path(importlib.util.find_spec("financial_dynamics").origin).parent
