@@ -15,6 +15,7 @@ from financial_dynamics.visualization.dashboard import SystemDashboard
 from financial_dynamics.visualization.phase_space import PhaseSpacePlotter
 from financial_dynamics.visualization.phase_space_3d import build_phase_space_3d
 from financial_dynamics.visualization.regime_duration import (
+    _extract_regime_runs,
     build_regime_duration_chart,
     build_regime_duration_chart_plotly,
 )
@@ -369,6 +370,56 @@ class TestRegimeDuration:
         figures = build_regime_duration_chart_plotly(sparse)
         assert figures == {}
 
+    def test_extract_regime_runs(self):
+        data = pd.DataFrame(
+            {
+                "risk_adjusted_regime": [
+                    "CALM_TREND",
+                    "CALM_TREND",
+                    "CALM_TREND",
+                    "VOLATILE_TREND",
+                    "VOLATILE_TREND",
+                    "CHOP",
+                ]
+            }
+        )
+        runs = _extract_regime_runs(data)
+        assert len(runs) == 3
+        assert runs[0]["regime"] == "CALM_TREND"
+        assert runs[0]["duration"] == 3
+        assert runs[1]["regime"] == "VOLATILE_TREND"
+        assert runs[1]["duration"] == 2
+        assert runs[2]["regime"] == "CHOP"
+        assert runs[2]["duration"] == 1
+
+    def test_extract_regime_runs_single(self):
+        data = pd.DataFrame({"risk_adjusted_regime": ["RISK_OFF"] * 20})
+        runs = _extract_regime_runs(data)
+        assert len(runs) == 1
+        assert runs[0]["duration"] == 20
+
+    def test_extract_regime_runs_empty(self):
+        data = pd.DataFrame({"risk_adjusted_regime": pd.Series([], dtype=str)})
+        runs = _extract_regime_runs(data)
+        assert runs == []
+
+    def test_matplotlib_full_pipeline(self, pipeline_results):
+        results, _ = pipeline_results
+        fig = build_regime_duration_chart(results)
+        assert isinstance(fig, plt.Figure)
+        titles = [ax.get_title() for ax in fig.axes]
+        assert any("Duration" in t or "Timeline" in t for t in titles)
+        plt.close(fig)
+
+    def test_plotly_dark_template(self, pipeline_results):
+        results, _ = pipeline_results
+        figures = build_regime_duration_chart_plotly(results)
+        for key, fig in figures.items():
+            bg = fig.layout.template.layout.paper_bgcolor
+            assert bg is not None or "rgb(17,17,17)" in str(fig.layout.template), (
+                f"{key} not dark themed"
+            )
+
     def test_exports_available(self):
         from financial_dynamics.visualization import (
             build_regime_duration_chart,
@@ -444,9 +495,9 @@ class TestSignalTimeline:
         figures = build_signal_timeline_plotly(results, signals)
         for key, fig in figures.items():
             bg = fig.layout.template.layout.paper_bgcolor
-            assert bg is not None or "rgb(17,17,17)" in str(
-                fig.layout.template
-            ), f"{key} not dark themed"
+            assert bg is not None or "rgb(17,17,17)" in str(fig.layout.template), (
+                f"{key} not dark themed"
+            )
 
     def test_exports_available(self):
         from financial_dynamics.visualization import (

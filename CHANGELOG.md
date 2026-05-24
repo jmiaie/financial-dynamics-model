@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Version bumped to 1.2.0
-- Test count: 283 → 296 across 24 test files
+- Test count: 283 → 301 across 24 test files
 - Streamlit dashboard: added Regime Duration Analysis and Signal Timeline sections
 - CLI version test uses dynamic `__version__` instead of hardcoded string
 - Visualization `__init__.py` exports all chart builders

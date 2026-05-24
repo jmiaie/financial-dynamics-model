@@ -7,19 +7,17 @@ regime runs.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.patches import Patch
 
 from financial_dynamics.types import REGIME_NAMES, Regime
 from financial_dynamics.visualization.phase_space import REGIME_COLORS
-
-if TYPE_CHECKING:
-    pass
 
 
 def _extract_regime_runs(results: pd.DataFrame) -> list[dict[str, Any]]:
@@ -125,7 +123,7 @@ def build_regime_duration_chart(results: pd.DataFrame) -> Figure:
 
 def _plot_avg_duration_bars(
     runs: list[dict[str, Any]],
-    ax: plt.Axes,  # type: ignore[name-defined]
+    ax: Axes,
 ) -> None:
     """Panel 1: Horizontal bar chart of average duration per regime."""
     durations_by_regime: dict[str, list[int]] = {}
@@ -163,7 +161,7 @@ def _plot_avg_duration_bars(
 
 def _plot_duration_boxplot(
     runs: list[dict[str, Any]],
-    ax: plt.Axes,  # type: ignore[name-defined]
+    ax: Axes,
 ) -> None:
     """Panel 2: Box plot of duration distributions per regime."""
     durations_by_regime: dict[str, list[int]] = {}
@@ -209,7 +207,7 @@ def _plot_duration_boxplot(
 def _plot_regime_timeline(
     runs: list[dict[str, Any]],
     total_bars: int,
-    ax: plt.Axes,  # type: ignore[name-defined]
+    ax: Axes,
 ) -> None:
     """Panel 3: Stacked timeline of consecutive regime runs."""
     for run in runs:

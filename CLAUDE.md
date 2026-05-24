@@ -6,7 +6,7 @@ Bayesian system-dynamics pipeline for market regime classification. Classifies m
 
 ```bash
 pip install -e ".[all]"          # Install with all extras
-make test                        # Run tests (283+, pytest)
+make test                        # Run tests (301+, pytest)
 make lint                        # Ruff lint
 make typecheck                   # mypy (zero errors required)
 make format                      # Auto-format with ruff
