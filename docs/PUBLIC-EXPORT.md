@@ -11,8 +11,7 @@ Compared on 2026-09-30.
 
 | Item | Why |
 |---|---|
-| `.github/workflows/mirror-to-public.yml` | Uses `secrets.PUBLIC_REPO_PAT` and force-pushes private `main` onto the public repo. Do not publish the workflow, and do not let it run as the export mechanism |
-| `scripts/deploy_to_public.sh` | Local force-push helper aimed at an old branch name (`claude/financial-dynamics-model-fnA1n`). Unsafe given divergence |
+| `.github/workflows/mirror-to-public.yml` (deleted in #45) and the local force-push helper script (deleted) | Both force-pushed private code onto the public repo. Do not recreate or publish them, and do not use a force-push as the export mechanism |
 | `.github/workflows/publish.yml` | Publishes to PyPI on GitHub release. A private release must not become the public package cut by accident |
 | `CLAUDE.md` | Internal agent notes, including the auto-mirror behavior |
 | `PROJECT_STATUS.md` | Stale internal status (dated 2026-04-30, test counts and an accuracy line that this pass does not re-validate). Not a public claim sheet |

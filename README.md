@@ -50,7 +50,7 @@
 
 This section does not add performance, accuracy, or backtest claims. Figures already printed above are unchanged historical README copy and are not re-validated here.
 
-**Do not force-push this private `main` onto the public repo.** `.github/workflows/mirror-to-public.yml` does exactly that on every push to private `main`. The trees have diverged, so a mirror would overwrite public files that exist only on `financial-dynamics-model`.
+**Do not force-push this private `main` onto the public repo.** The force-mirror workflow was removed in #45 and the local force-push helper script has been removed too. The trees have diverged, so a mirror would overwrite public files that exist only on `financial-dynamics-model`.
 
 ---
 

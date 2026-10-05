@@ -61,5 +61,5 @@ src/financial_dynamics/
 
 ## Branches
 
-- `main` — stable, auto-mirrors to public repo `jmiaie/financial-dynamics-model`
+- `main` — stable. Does **not** mirror to public repo `jmiaie/financial-dynamics-model` (mirror workflow and the local force-push helper script removed; never force-push to public)
 - `claude/financial-dynamics-model-fnA1n` — active development branch
