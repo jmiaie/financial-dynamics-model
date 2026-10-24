@@ -164,3 +164,14 @@ class TestFeatureEngine:
         )
         engine = FeatureEngine(config)
         assert engine.warmup_bars == 61
+
+    def test_all_nan_closes_do_not_indexerror(self):
+        """NaN prices after warmup used to hit iloc[-1] on an empty returns series."""
+        engine = FeatureEngine()
+        last_state = None
+        for _ in range(engine.warmup_bars + 5):
+            state = BarState(ohlcv={"close": float("nan")})
+            engine.update(state)
+            last_state = state
+        assert last_state is not None
+        assert last_state.features is None

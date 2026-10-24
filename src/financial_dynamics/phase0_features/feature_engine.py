@@ -145,6 +145,11 @@ class FeatureEngine:
 
         close_series = pd.Series(list(self._close_buffer))
         returns = close_series.pct_change().dropna()
+        if returns.empty:
+            # All-NaN / non-finite closes leave no usable returns; iloc[-1]
+            # on empty indicator series would raise IndexError.
+            bar_state.features = None
+            return bar_state
 
         ref_returns: dict[str, pd.Series] | None = None
         if self._ref_buffers:

@@ -13,6 +13,7 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Patch
 
 from financial_dynamics.types import NUM_REGIMES, REGIME_NAMES, Regime
+from financial_dynamics.visualization._utils import dropna_required
 from financial_dynamics.visualization.phase_space import REGIME_COLORS
 from financial_dynamics.visualization.trajectory import TrajectoryPlotter
 from financial_dynamics.visualization.vector_field import VectorFieldPlotter
@@ -107,7 +108,7 @@ class SystemDashboard:
             "feat_corr_stress",
             "feat_shock",
         ]
-        valid = results.dropna(subset=feat_cols + ["risk_adjusted_regime"])
+        valid = dropna_required(results, feat_cols + ["risk_adjusted_regime"])
 
         if len(valid) < 5:
             ax.text(0.5, 0.5, "Insufficient data", ha="center", va="center", transform=ax.transAxes)
@@ -130,7 +131,7 @@ class SystemDashboard:
     def _plot_probability_series(self, results: pd.DataFrame, ax: Axes) -> None:
         """Panel 4: Regime probability time series (stacked area)."""
         prob_cols = [f"post_prob_{r.name}" for r in Regime]
-        valid = results.dropna(subset=prob_cols)
+        valid = dropna_required(results, prob_cols)
 
         if len(valid) < 2:
             ax.text(0.5, 0.5, "Insufficient data", ha="center", va="center", transform=ax.transAxes)
@@ -141,7 +142,7 @@ class SystemDashboard:
 
         ax.stackplot(
             valid.index,
-            *[valid[col].values for col in prob_cols],
+            *[valid[col].to_numpy() for col in prob_cols],
             labels=labels,
             colors=colors,
             alpha=0.7,

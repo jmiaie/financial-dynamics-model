@@ -47,6 +47,39 @@ REGIME_COLORS_PLOTLY = {
 }
 
 
+def _latest_regime_confidence(results: pd.DataFrame) -> tuple:
+    """Last classified regime and its posterior confidence.
+
+    Warmup-only frames and a trailing unclassified bar (NaN close) must not
+    crash the dashboard: pandas 3 can make ``iloc[-1]`` a truthy NaN, and
+    ``Regime[nan]`` then raises KeyError.
+    """
+    if "risk_adjusted_regime" not in results.columns or len(results) == 0:
+        return None, 0.0
+
+    valid = results["risk_adjusted_regime"].dropna()
+    if len(valid) == 0:
+        return None, 0.0
+
+    name = valid.iloc[-1]
+    if not isinstance(name, str):
+        return None, 0.0
+    try:
+        regime = Regime[name]
+    except KeyError:
+        return None, 0.0
+
+    prob_cols = [f"post_prob_{r.name}" for r in Regime]
+    if not all(col in results.columns for col in prob_cols):
+        return regime, 0.0
+
+    probs = pd.to_numeric(results.loc[valid.index[-1], prob_cols], errors="coerce")
+    arr = np.asarray(probs, dtype=float).reshape(-1)
+    if arr.size != len(Regime) or not np.isfinite(arr).all():
+        return regime, 0.0
+    return regime, float(arr[int(regime)])
+
+
 def setup_page():
     """Configure Streamlit page settings."""
     st.set_page_config(
@@ -259,6 +292,8 @@ def plot_price_with_regimes(df: pd.DataFrame, results: pd.DataFrame):
 def plot_regime_probabilities(results: pd.DataFrame):
     """Stacked area chart of regime probabilities."""
     prob_cols = [f"post_prob_{r.name}" for r in Regime]
+    if not all(col in results.columns for col in prob_cols):
+        return None
     valid = results.dropna(subset=prob_cols)
 
     if len(valid) < 2:
@@ -347,7 +382,11 @@ def plot_features(results: pd.DataFrame):
         "Shock Intensity",
     ]
 
-    valid = results.dropna(subset=feat_cols)
+    valid = (
+        results.dropna(subset=feat_cols)
+        if all(col in results.columns for col in feat_cols)
+        else results.iloc[0:0]
+    )
     if len(valid) < 2:
         return None
 
@@ -547,18 +586,7 @@ def main():
         st.divider()
         col1, col2, col3, col4 = st.columns(4)
 
-        current_regime = results["risk_adjusted_regime"].iloc[-1] if len(results) > 0 else None
-        current_probs = None
-        confidence = 0.0
-
-        if current_regime:
-            current_regime = Regime[current_regime]
-            prob_cols = [f"post_prob_{r.name}" for r in Regime]
-            if all(col in results.columns for col in prob_cols):
-                probs = results[prob_cols].iloc[-1].values
-                current_probs = probs
-                confidence = probs[int(current_regime)]
-
+        current_regime, confidence = _latest_regime_confidence(results)
         with col1:
             st.markdown(
                 f"""
@@ -649,7 +677,11 @@ def main():
             "feat_corr_stress",
             "feat_shock",
         ]
-        valid_3d = results.dropna(subset=feat_cols + ["risk_adjusted_regime"])
+        subset_3d = feat_cols + ["risk_adjusted_regime"]
+        if all(c in results.columns for c in subset_3d):
+            valid_3d = results.dropna(subset=subset_3d)
+        else:
+            valid_3d = results.iloc[0:0]
         if len(valid_3d) >= 10:
             feature_history = valid_3d[feat_cols].to_numpy()
             regime_seq = [Regime[r] for r in valid_3d["risk_adjusted_regime"]]

@@ -32,19 +32,19 @@ class StateReport(TypedDict):
 class BarRecord(TypedDict, total=False):
     """Flat record for DataFrame construction from BarState."""
 
-    feat_volatility: float
-    feat_trend: float
-    feat_drawdown: float
-    feat_corr_stress: float
-    feat_shock: float
-    raw_prob_CALM_TREND: float
-    raw_prob_VOLATILE_TREND: float
-    raw_prob_CHOP: float
-    raw_prob_RISK_OFF: float
-    post_prob_CALM_TREND: float
-    post_prob_VOLATILE_TREND: float
-    post_prob_CHOP: float
-    post_prob_RISK_OFF: float
+    feat_volatility: float | None
+    feat_trend: float | None
+    feat_drawdown: float | None
+    feat_corr_stress: float | None
+    feat_shock: float | None
+    raw_prob_CALM_TREND: float | None
+    raw_prob_VOLATILE_TREND: float | None
+    raw_prob_CHOP: float | None
+    raw_prob_RISK_OFF: float | None
+    post_prob_CALM_TREND: float | None
+    post_prob_VOLATILE_TREND: float | None
+    post_prob_CHOP: float | None
+    post_prob_RISK_OFF: float | None
     stabilized_regime: str | None
     risk_adjusted_regime: str | None
     risk_overlays: dict[str, bool] | None
@@ -151,8 +151,34 @@ class FinancialDynamicsPipeline:
 
     @staticmethod
     def _state_to_record(state: BarState) -> BarRecord:
-        """Convert a BarState to a flat dict for DataFrame construction."""
-        record: BarRecord = {}
+        """Convert a BarState to a flat dict for DataFrame construction.
+
+        Always emits the full column schema so warmup-only runs still produce
+        feature/probability columns (filled with None) rather than a sparse
+        frame that crashes downstream dashboards.
+        """
+        record: BarRecord = {
+            "feat_volatility": None,
+            "feat_trend": None,
+            "feat_drawdown": None,
+            "feat_corr_stress": None,
+            "feat_shock": None,
+            "raw_prob_CALM_TREND": None,
+            "raw_prob_VOLATILE_TREND": None,
+            "raw_prob_CHOP": None,
+            "raw_prob_RISK_OFF": None,
+            "post_prob_CALM_TREND": None,
+            "post_prob_VOLATILE_TREND": None,
+            "post_prob_CHOP": None,
+            "post_prob_RISK_OFF": None,
+            "stabilized_regime": (
+                state.stabilized_regime.name if state.stabilized_regime is not None else None
+            ),
+            "risk_adjusted_regime": (
+                state.risk_adjusted_regime.name if state.risk_adjusted_regime is not None else None
+            ),
+            "risk_overlays": state.risk_overlays if state.risk_overlays else None,
+        }
 
         if state.features is not None:
             f = state.features
@@ -169,13 +195,5 @@ class FinancialDynamicsPipeline:
         if state.posterior_probabilities is not None:
             for regime in Regime:
                 record[f"post_prob_{regime.name}"] = state.posterior_probabilities[regime]  # type: ignore[literal-required]
-
-        record["stabilized_regime"] = (
-            state.stabilized_regime.name if state.stabilized_regime is not None else None
-        )
-        record["risk_adjusted_regime"] = (
-            state.risk_adjusted_regime.name if state.risk_adjusted_regime is not None else None
-        )
-        record["risk_overlays"] = state.risk_overlays if state.risk_overlays else None
 
         return record

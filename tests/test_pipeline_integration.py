@@ -162,3 +162,56 @@ class TestPipelineIntegration:
         results = pipeline.run(df)
         assert len(results) == 2
         assert results["risk_adjusted_regime"].isna().all()
+
+    def test_warmup_only_emits_feature_and_prob_columns(self):
+        """Warmup-only frames must still expose the dashboard column schema.
+
+        Downstream viz used to KeyError when no bar cleared warmup and
+        feat_*/post_prob_* keys were omitted from the records.
+        """
+        n = 30
+        df = pd.DataFrame(
+            {
+                "open": np.linspace(100, 103, n),
+                "high": np.linspace(101, 104, n),
+                "low": np.linspace(99, 102, n),
+                "close": np.linspace(100.5, 103.5, n),
+                "volume": np.full(n, 1000),
+            }
+        )
+        results = FinancialDynamicsPipeline().run(df)
+        feat_cols = [
+            "feat_volatility",
+            "feat_trend",
+            "feat_drawdown",
+            "feat_corr_stress",
+            "feat_shock",
+        ]
+        prob_cols = [f"post_prob_{r.name}" for r in Regime]
+        for col in feat_cols + prob_cols:
+            assert col in results.columns
+        assert results[feat_cols].isna().all().all()
+        assert results["risk_adjusted_regime"].isna().all()
+
+    def test_trailing_nan_close_does_not_wipe_prior_regimes(self, synthetic_ohlcv):
+        df, _ = synthetic_ohlcv
+        df = df.copy()
+        df.loc[df.index[-1], "close"] = np.nan
+        results = FinancialDynamicsPipeline().run(df)
+        assert results["risk_adjusted_regime"].notna().sum() > 0
+        assert pd.isna(results["risk_adjusted_regime"].iloc[-1])
+
+    def test_all_nan_closes_do_not_crash(self):
+        n = 80
+        df = pd.DataFrame(
+            {
+                "open": np.full(n, np.nan),
+                "high": np.full(n, np.nan),
+                "low": np.full(n, np.nan),
+                "close": np.full(n, np.nan),
+                "volume": np.full(n, 0.0),
+            }
+        )
+        results = FinancialDynamicsPipeline().run(df)
+        assert len(results) == n
+        assert results["risk_adjusted_regime"].isna().all()

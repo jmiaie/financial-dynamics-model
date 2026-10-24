@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import numpy as np
+
+# Same missing pandas stub as the rest of the package. Ignore it here so
+# this new import does not add an error on top of main.
+import pandas as pd  # type: ignore[import-untyped]
 from sklearn.decomposition import PCA
 
 
@@ -25,3 +29,14 @@ def fit_pca_projection(
     pca = PCA(n_components=n_components)
     pca.fit(combined)
     return pca.transform(feature_history), pca.transform(centroids), pca
+
+
+def dropna_required(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
+    """Drop rows with NA in ``columns``, or return empty if a column is missing.
+
+    Pipeline warmup-only output used to omit feature/probability keys entirely.
+    Visualization callers must not KeyError in that case.
+    """
+    if any(column not in df.columns for column in columns):
+        return df.iloc[0:0]
+    return df.dropna(subset=columns)

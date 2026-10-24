@@ -249,6 +249,23 @@ class TestSystemDashboard:
         assert output.exists()
         plt.close("all")
 
+    def test_warmup_only_results_do_not_crash(self):
+        n = 30
+        df = pd.DataFrame(
+            {
+                "open": np.linspace(100, 103, n),
+                "high": np.linspace(101, 104, n),
+                "low": np.linspace(99, 102, n),
+                "close": np.linspace(100.5, 103.5, n),
+                "volume": np.full(n, 1000),
+            }
+        )
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        fig = SystemDashboard(pipeline).plot(df, results)
+        assert fig is not None
+        plt.close(fig)
+
 
 class TestRegimeVolMap:
     @pytest.fixture
@@ -308,6 +325,31 @@ class TestRegimeVolMap:
         )
         figures = build_regime_vol_map_plotly(sparse)
         assert figures == {}
+
+    def test_warmup_only_pipeline_output_does_not_keyerror(self):
+        n = 30
+        df = pd.DataFrame(
+            {
+                "open": np.linspace(100, 103, n),
+                "high": np.linspace(101, 104, n),
+                "low": np.linspace(99, 102, n),
+                "close": np.linspace(100.5, 103.5, n),
+                "volume": np.full(n, 1000),
+            }
+        )
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        fig = build_regime_vol_map(results, pipeline)
+        assert isinstance(fig, plt.Figure)
+        plt.close(fig)
+        assert build_regime_vol_map_plotly(results, pipeline) == {}
+
+    def test_missing_feature_column_does_not_keyerror(self):
+        sparse = pd.DataFrame({"risk_adjusted_regime": ["CALM_TREND"] * 20})
+        fig = build_regime_vol_map(sparse)
+        assert isinstance(fig, plt.Figure)
+        plt.close(fig)
+        assert build_regime_vol_map_plotly(sparse) == {}
 
     def test_plotly_dark_template(self, pipeline_results):
         results, pipeline = pipeline_results
@@ -507,3 +549,38 @@ class TestSignalTimeline:
 
         assert callable(build_signal_timeline)
         assert callable(build_signal_timeline_plotly)
+
+
+class TestStreamlitRegimeHeader:
+    def test_warmup_only_does_not_raise(self):
+        from app import _latest_regime_confidence, plot_features, plot_regime_probabilities
+
+        n = 30
+        df = pd.DataFrame(
+            {
+                "open": np.linspace(100, 103, n),
+                "high": np.linspace(101, 104, n),
+                "low": np.linspace(99, 102, n),
+                "close": np.linspace(100.5, 103.5, n),
+                "volume": np.full(n, 1000),
+            }
+        )
+        results = FinancialDynamicsPipeline().run(df)
+        regime, confidence = _latest_regime_confidence(results)
+        assert regime is None
+        assert confidence == 0.0
+        assert plot_features(results) is None
+        assert plot_regime_probabilities(results) is None
+
+    def test_trailing_nan_uses_last_classified(self, synthetic_ohlcv):
+        from app import _latest_regime_confidence
+
+        df, _ = synthetic_ohlcv
+        df = df.copy()
+        df.loc[df.index[-1], "close"] = np.nan
+        results = FinancialDynamicsPipeline().run(df)
+        regime, confidence = _latest_regime_confidence(results)
+        assert regime is not None
+        assert 0.0 <= confidence <= 1.0
+        last_valid = results["risk_adjusted_regime"].dropna().iloc[-1]
+        assert regime.name == last_valid
