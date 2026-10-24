@@ -103,6 +103,51 @@ class TestPipelineIntegration:
         assert report["is_warmed_up"] is True
         assert "transition_matrix" in report
 
+    def test_single_nan_close_does_not_wipe_following_regimes(self):
+        """One missing close must not clear the next trend-window of regimes."""
+        rng = np.random.default_rng(0)
+        n = 180
+        price = 100 * np.exp(np.cumsum(rng.normal(0.0004, 0.01, n)))
+        df = pd.DataFrame(
+            {
+                "open": price,
+                "high": price * 1.01,
+                "low": price * 0.99,
+                "close": price,
+                "volume": np.full(n, 1000.0),
+                "ref_SPY_close": price * 1.02,
+            }
+        )
+        bad = 100
+        df.loc[bad, "close"] = np.nan
+
+        pipeline = FinancialDynamicsPipeline()
+        trend_window = pipeline.config.features.trend_window
+        results = pipeline.run(df)
+        regimes = results["risk_adjusted_regime"]
+        warmup = pipeline.warmup_bars
+
+        assert pd.isna(regimes.iloc[bad])
+        following = regimes.iloc[bad + 1 : bad + 1 + trend_window]
+        assert len(following) == trend_window
+        assert following.notna().all()
+        assert int(regimes.iloc[warmup:].isna().sum()) == 1
+
+    def test_all_nan_closes_leave_regimes_unclassified(self):
+        n = 80
+        df = pd.DataFrame(
+            {
+                "open": np.full(n, np.nan),
+                "high": np.full(n, np.nan),
+                "low": np.full(n, np.nan),
+                "close": np.full(n, np.nan),
+                "volume": np.full(n, 0.0),
+            }
+        )
+        results = FinancialDynamicsPipeline().run(df)
+        assert len(results) == n
+        assert results["risk_adjusted_regime"].isna().all()
+
     def test_short_data_doesnt_crash(self):
         df = pd.DataFrame(
             {

@@ -120,7 +120,18 @@ class FeatureEngine:
                 f"Bar is missing required key 'close'. Got keys: {sorted(bar_state.ohlcv.keys())}"
             )
         close = bar_state.ohlcv["close"]
-        self._close_buffer.append(close)
+        try:
+            close_value = float(close)
+        except (TypeError, ValueError):
+            bar_state.features = None
+            return bar_state
+        # A non-finite close must not enter the lookback. Trend regression
+        # rejects any window that contains a NaN, so one missing print would
+        # otherwise clear regimes for the entire trend window.
+        if not np.isfinite(close_value):
+            bar_state.features = None
+            return bar_state
+        self._close_buffer.append(close_value)
 
         for key, value in bar_state.ohlcv.items():
             if key.startswith("ref_") and key.endswith("_close"):
