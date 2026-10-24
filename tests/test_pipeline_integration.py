@@ -163,6 +163,29 @@ class TestPipelineIntegration:
         assert len(results) == 2
         assert results["risk_adjusted_regime"].isna().all()
 
+    def test_longer_lookback_after_init_still_classifies(self, synthetic_ohlcv):
+        """Raising a window on a live pipeline must not freeze the price buffer.
+
+        Default drawdown window is 60, so the incremental buffer starts at
+        maxlen 70. A later drawdown_window of 90 needs 91 bars. If maxlen
+        stays 70, warmup can never complete and every regime is null.
+        """
+        from financial_dynamics.config import PipelineConfig
+
+        df, _ = synthetic_ohlcv
+        cfg = PipelineConfig()
+        cfg.features.drawdown_window = 90
+        from_start = FinancialDynamicsPipeline(cfg)
+
+        late = FinancialDynamicsPipeline()
+        late.config.features.drawdown_window = 90
+
+        expected = from_start.run(df)["risk_adjusted_regime"]
+        actual = late.run(df)["risk_adjusted_regime"]
+
+        assert int(expected.notna().sum()) > 0
+        pd.testing.assert_series_equal(actual, expected)
+
     def test_warmup_only_emits_feature_and_prob_columns(self):
         """Warmup-only frames must still expose the dashboard column schema.
 

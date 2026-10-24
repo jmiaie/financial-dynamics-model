@@ -165,6 +165,47 @@ class TestFeatureEngine:
         engine = FeatureEngine(config)
         assert engine.warmup_bars == 61
 
+    def test_buffer_grows_when_lookback_increases(self):
+        """A full buffer must expand after the lookback grows, then classify."""
+        rng = np.random.default_rng(7)
+        prices = 100 * np.exp(np.cumsum(rng.normal(0.0005, 0.01, 120)))
+        engine = FeatureEngine()
+        assert engine._close_buffer.maxlen == 70
+
+        for price in prices[:80]:
+            engine.update(
+                BarState(
+                    ohlcv={
+                        "open": price,
+                        "high": price,
+                        "low": price,
+                        "close": price,
+                        "volume": 1,
+                    }
+                )
+            )
+        assert len(engine._close_buffer) == 70
+
+        engine.config.drawdown_window = 90
+        assert engine.warmup_bars == 91
+        last = None
+        for price in prices[80:]:
+            last = BarState(
+                ohlcv={
+                    "open": price,
+                    "high": price,
+                    "low": price,
+                    "close": price,
+                    "volume": 1,
+                }
+            )
+            engine.update(last)
+
+        assert engine._close_buffer.maxlen == 100
+        assert len(engine._close_buffer) == 100
+        assert last is not None
+        assert last.features is not None
+
     def test_all_nan_closes_do_not_indexerror(self):
         """NaN prices after warmup used to hit iloc[-1] on an empty returns series."""
         engine = FeatureEngine()

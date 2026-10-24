@@ -31,7 +31,7 @@ class FeatureEngine:
     def __init__(self, config: FeatureConfig | None = None):
         self.config = config or FeatureConfig()
         self.normalizer = FeatureNormalizer(self.config)
-        self._close_buffer: deque[float] = deque(maxlen=self._max_window + 10)
+        self._close_buffer: deque[float] = deque(maxlen=self._buffer_capacity())
         self._ref_buffers: dict[str, deque[float]] = {}
 
     @property
@@ -46,6 +46,26 @@ class FeatureEngine:
     @property
     def warmup_bars(self) -> int:
         return self._max_window + 1
+
+    def _buffer_capacity(self) -> int:
+        """Bars retained for incremental indicators.
+
+        Kept above the longest lookback so a later config change can still
+        fill ``warmup_bars`` instead of stalling forever at the old maxlen.
+        """
+        return self._max_window + 10
+
+    def _resize_buffer(self, buf: deque[float]) -> deque[float]:
+        required = self._buffer_capacity()
+        if buf.maxlen == required:
+            return buf
+        return deque(buf, maxlen=required)
+
+    def _ensure_buffer_capacity(self) -> None:
+        """Grow or shrink price buffers to match the current feature windows."""
+        self._close_buffer = self._resize_buffer(self._close_buffer)
+        for key in list(self._ref_buffers):
+            self._ref_buffers[key] = self._resize_buffer(self._ref_buffers[key])
 
     def _compute_corr_stress(
         self,
@@ -119,6 +139,7 @@ class FeatureEngine:
             raise KeyError(
                 f"Bar is missing required key 'close'. Got keys: {sorted(bar_state.ohlcv.keys())}"
             )
+        self._ensure_buffer_capacity()
         close = bar_state.ohlcv["close"]
         try:
             close_value = float(close)
@@ -136,7 +157,7 @@ class FeatureEngine:
         for key, value in bar_state.ohlcv.items():
             if key.startswith("ref_") and key.endswith("_close"):
                 if key not in self._ref_buffers:
-                    self._ref_buffers[key] = deque(maxlen=self._max_window + 10)
+                    self._ref_buffers[key] = deque(maxlen=self._buffer_capacity())
                 self._ref_buffers[key].append(value)
 
         if len(self._close_buffer) < self.warmup_bars:
