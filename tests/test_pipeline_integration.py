@@ -133,6 +133,71 @@ class TestPipelineIntegration:
         assert following.notna().all()
         assert int(regimes.iloc[warmup:].isna().sum()) == 1
 
+    def test_zero_close_does_not_wipe_following_regimes(self):
+        """A zero close must not clear the next correlation window of regimes.
+
+        Zero is finite, so the non-finite guard lets it into the lookback.
+        The next pct_change divides by zero, rolling kurtosis becomes NaN,
+        and risk_adjusted_regime used to go null for correlation_window bars
+        while the zero print itself was labeled an extreme RISK_OFF.
+        """
+        rng = np.random.default_rng(0)
+        n = 180
+        price = 100 * np.exp(np.cumsum(rng.normal(0.0004, 0.01, n)))
+        df = pd.DataFrame(
+            {
+                "open": price,
+                "high": price * 1.01,
+                "low": price * 0.99,
+                "close": price,
+                "volume": np.full(n, 1000.0),
+                "ref_SPY_close": price * 1.02,
+            }
+        )
+        bad = 100
+        df.loc[bad, "close"] = 0.0
+
+        pipeline = FinancialDynamicsPipeline()
+        corr_window = pipeline.config.features.correlation_window
+        results = pipeline.run(df)
+        regimes = results["risk_adjusted_regime"]
+        warmup = pipeline.warmup_bars
+
+        assert pd.isna(regimes.iloc[bad])
+        following = regimes.iloc[bad + 1 : bad + 1 + corr_window]
+        assert len(following) == corr_window
+        assert following.notna().all()
+        assert int(regimes.iloc[warmup:].isna().sum()) == 1
+
+    def test_zero_ref_close_does_not_wipe_regimes(self):
+        """One zero reference print must not null the primary regime path."""
+        rng = np.random.default_rng(1)
+        n = 180
+        price = 100 * np.exp(np.cumsum(rng.normal(0.0004, 0.01, n)))
+        ref = 50 * np.exp(np.cumsum(rng.normal(0.0002, 0.008, n)))
+        df = pd.DataFrame(
+            {
+                "open": price,
+                "high": price * 1.01,
+                "low": price * 0.99,
+                "close": price,
+                "volume": np.full(n, 1000.0),
+                "ref_TLT_close": ref,
+            }
+        )
+        bad = 90
+        df.loc[bad, "ref_TLT_close"] = 0.0
+
+        pipeline = FinancialDynamicsPipeline()
+        corr_window = pipeline.config.features.correlation_window
+        results = pipeline.run(df)
+        regimes = results["risk_adjusted_regime"]
+        warmup = pipeline.warmup_bars
+
+        window = regimes.iloc[bad : bad + 1 + corr_window]
+        assert window.notna().all()
+        assert int(regimes.iloc[warmup:].isna().sum()) == 0
+
     def test_all_nan_closes_leave_regimes_unclassified(self):
         n = 80
         df = pd.DataFrame(

@@ -206,6 +206,50 @@ class TestFeatureEngine:
         assert last is not None
         assert last.features is not None
 
+    def test_zero_close_is_left_out_of_the_lookback(self):
+        """Zero must not be stored; the following bar still produces features."""
+        engine = FeatureEngine()
+        n = engine.warmup_bars + 5
+        prices = np.linspace(100.0, 120.0, n)
+        bad = engine.warmup_bars
+        last = None
+        for i, price in enumerate(prices):
+            close = 0.0 if i == bad else float(price)
+            state = BarState(
+                ohlcv={
+                    "close": close,
+                    "ref_SPY_close": float(price) * 0.5,
+                }
+            )
+            engine.update(state)
+            last = state
+            if i == bad:
+                assert state.features is None
+        assert last is not None
+        assert last.features is not None
+        assert np.isfinite(last.features.to_array()).all()
+        assert 0.0 not in engine._close_buffer
+        assert len(engine._ref_buffers["ref_SPY_close"]) == len(engine._close_buffer)
+
+    def test_zero_ref_is_carried_forward(self):
+        """A zero reference is replaced with the previous price, not appended."""
+        engine = FeatureEngine()
+        n = engine.warmup_bars + 5
+        prices = np.linspace(100.0, 120.0, n)
+        bad = engine.warmup_bars
+        last = None
+        for i, price in enumerate(prices):
+            ref = 0.0 if i == bad else float(price) * 0.5
+            state = BarState(ohlcv={"close": float(price), "ref_SPY_close": ref})
+            engine.update(state)
+            last = state
+        assert last is not None
+        assert last.features is not None
+        ref_buf = list(engine._ref_buffers["ref_SPY_close"])
+        assert 0.0 not in ref_buf
+        assert len(ref_buf) == len(engine._close_buffer)
+        assert ref_buf[bad] == pytest.approx(float(prices[bad - 1]) * 0.5)
+
     def test_all_nan_closes_do_not_indexerror(self):
         """NaN prices after warmup used to hit iloc[-1] on an empty returns series."""
         engine = FeatureEngine()

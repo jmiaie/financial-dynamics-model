@@ -20,6 +20,23 @@ from financial_dynamics.phase0_features.normalizer import FeatureNormalizer
 from financial_dynamics.types import BarState, FeatureVector
 
 
+def _usable_price(value: object) -> float | None:
+    """Return a non-zero finite price, or None when the print is unusable.
+
+    Non-finite closes are rejected so they cannot sit in a trend window. A zero
+    close is finite, but the next ``pct_change`` divides by it and yields ±Inf.
+    Rolling kurtosis of that Inf is NaN, and the engine then drops every bar
+    whose correlation window still contains the bad return.
+    """
+    try:
+        price = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    if not np.isfinite(price) or price == 0.0:
+        return None
+    return price
+
+
 class FeatureEngine:
     """Phase 0: Transforms raw OHLCV bars into normalized 5D feature vectors.
 
@@ -140,25 +157,33 @@ class FeatureEngine:
                 f"Bar is missing required key 'close'. Got keys: {sorted(bar_state.ohlcv.keys())}"
             )
         self._ensure_buffer_capacity()
-        close = bar_state.ohlcv["close"]
-        try:
-            close_value = float(close)
-        except (TypeError, ValueError):
-            bar_state.features = None
-            return bar_state
-        # A non-finite close must not enter the lookback. Trend regression
-        # rejects any window that contains a NaN, so one missing print would
-        # otherwise clear regimes for the entire trend window.
-        if not np.isfinite(close_value):
+        close_value = _usable_price(bar_state.ohlcv["close"])
+        # Leave the lookback unchanged when this print cannot be used. Trend
+        # regression rejects any window that contains a NaN, and a zero close
+        # makes the following return Inf, which clears regimes for the whole
+        # correlation window. Returning before the ref update keeps those
+        # buffers aligned with the closes that were actually kept.
+        if close_value is None:
             bar_state.features = None
             return bar_state
         self._close_buffer.append(close_value)
 
         for key, value in bar_state.ohlcv.items():
             if key.startswith("ref_") and key.endswith("_close"):
-                if key not in self._ref_buffers:
-                    self._ref_buffers[key] = deque(maxlen=self._buffer_capacity())
-                self._ref_buffers[key].append(value)
+                ref_price = _usable_price(value)
+                buf = self._ref_buffers.get(key)
+                if ref_price is None:
+                    # Carry the last good reference forward so this bar still
+                    # has one sample. Skipping the append would shift every
+                    # later cross-asset correlation by one bar; appending the
+                    # zero or NaN would wipe the next correlation window.
+                    if buf is None or len(buf) == 0:
+                        continue
+                    ref_price = buf[-1]
+                elif buf is None:
+                    buf = deque(maxlen=self._buffer_capacity())
+                    self._ref_buffers[key] = buf
+                buf.append(ref_price)
 
         if len(self._close_buffer) < self.warmup_bars:
             bar_state.features = None
@@ -196,7 +221,7 @@ class FeatureEngine:
             ]
         )
 
-        if np.isnan(raw).any():
+        if not np.isfinite(raw).all():
             bar_state.features = None
             return bar_state
 
