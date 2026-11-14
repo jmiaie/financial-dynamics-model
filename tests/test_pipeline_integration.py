@@ -198,6 +198,38 @@ class TestPipelineIntegration:
         assert window.notna().all()
         assert int(regimes.iloc[warmup:].isna().sum()) == 0
 
+    def test_late_reference_does_not_hole_regimes(self):
+        """A reference that starts after the primary must not blank later bars.
+
+        Leading unusable refs are not stored, so the ref buffer is shorter
+        than the close buffer. Pairing those histories on a fresh RangeIndex
+        leaves the current bar without a reference return. Correlation stress
+        is then NaN, and risk_adjusted_regime goes null until the lengths match
+        (buffer capacity minus warmup, 9 bars with the default windows).
+        """
+        n = 200
+        t = np.linspace(0.0, 8.0 * np.pi, n)
+        price = 100.0 + np.linspace(0.0, 30.0, n) + 2.0 * np.sin(t)
+        ref = 50.0 + np.linspace(0.0, 15.0, n) + 1.5 * np.cos(t * 0.7)
+        ref[:40] = np.nan
+        df = pd.DataFrame(
+            {
+                "open": price,
+                "high": price * 1.01,
+                "low": price * 0.99,
+                "close": price,
+                "volume": np.full(n, 1000.0),
+                "ref_TLT_close": ref,
+            }
+        )
+
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        regimes = results["risk_adjusted_regime"]
+        warmup = pipeline.warmup_bars
+
+        assert int(regimes.iloc[warmup:].isna().sum()) == 0
+
     def test_all_nan_closes_leave_regimes_unclassified(self):
         n = 80
         df = pd.DataFrame(

@@ -5,9 +5,13 @@ import pandas as pd
 import pytest
 
 from financial_dynamics.config import FeatureConfig
-from financial_dynamics.phase0_features.feature_engine import FeatureEngine
+from financial_dynamics.phase0_features.feature_engine import (
+    FeatureEngine,
+    _align_price_history,
+)
 from financial_dynamics.phase0_features.indicators import (
     compute_correlation_stress,
+    compute_cross_asset_stress,
     compute_drawdown_pressure,
     compute_ewma_volatility,
     compute_shock_intensity,
@@ -249,6 +253,52 @@ class TestFeatureEngine:
         assert 0.0 not in ref_buf
         assert len(ref_buf) == len(engine._close_buffer)
         assert ref_buf[bad] == pytest.approx(float(prices[bad - 1]) * 0.5)
+
+    def test_late_reference_is_right_aligned(self):
+        """A shorter ref buffer must still score the current bar.
+
+        Left-aligning on a fresh RangeIndex makes the latest primary return
+        miss its reference, so correlation stress is NaN and the bar is dropped.
+        """
+        engine = FeatureEngine()
+        n = engine._buffer_capacity() + 20
+        lead = 25
+        t = np.linspace(0.0, 6.0 * np.pi, n)
+        prices = 100.0 + np.linspace(0.0, 20.0, n) + np.sin(t)
+        caught_gap = False
+        for i, price in enumerate(prices):
+            ref: float | None = None if i < lead else float(prices[i]) * 0.5
+            state = BarState(
+                ohlcv={
+                    "close": float(price),
+                    "ref_TLT_close": np.nan if ref is None else ref,
+                }
+            )
+            engine.update(state)
+            buf = engine._ref_buffers.get("ref_TLT_close")
+            if buf is None:
+                continue
+            if not (len(buf) >= engine.warmup_bars and len(buf) < len(engine._close_buffer)):
+                continue
+            caught_gap = True
+            close_values = list(engine._close_buffer)
+            ref_values = list(buf)
+            window = engine.config.correlation_window
+            unaligned = compute_cross_asset_stress(
+                pd.Series(close_values).pct_change().dropna(),
+                {"ref": pd.Series(ref_values).pct_change().dropna()},
+                window,
+            ).iloc[-1]
+            aligned = compute_cross_asset_stress(
+                pd.Series(close_values).pct_change().dropna(),
+                {"ref": _align_price_history(ref_values, len(close_values)).pct_change().dropna()},
+                window,
+            ).iloc[-1]
+            assert not np.isfinite(unaligned)
+            assert np.isfinite(aligned)
+            assert state.features is not None
+            assert np.isfinite(state.features.to_array()).all()
+        assert caught_gap
 
     def test_all_nan_closes_do_not_indexerror(self):
         """NaN prices after warmup used to hit iloc[-1] on an empty returns series."""

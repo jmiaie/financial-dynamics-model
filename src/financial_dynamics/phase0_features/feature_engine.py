@@ -20,6 +20,22 @@ from financial_dynamics.phase0_features.normalizer import FeatureNormalizer
 from financial_dynamics.types import BarState, FeatureVector
 
 
+def _align_price_history(values: list[float], length: int) -> pd.Series:
+    """Right-align a price buffer onto ``length`` bars.
+
+    A reference that starts late is shorter than the close buffer. Both are
+    then wrapped in a Series with a fresh RangeIndex, which pairs the oldest
+    reference prices with the oldest closes and leaves the current bar without
+    a reference return. Correlation stress at that bar is NaN, so the engine
+    drops every bar until the shorter buffer catches up.
+    """
+    if len(values) < length:
+        values = [float("nan")] * (length - len(values)) + values
+    elif len(values) > length:
+        values = values[-length:]
+    return pd.Series(values, dtype=float)
+
+
 def _usable_price(value: object) -> float | None:
     """Return a non-zero finite price, or None when the print is unusable.
 
@@ -189,7 +205,8 @@ class FeatureEngine:
             bar_state.features = None
             return bar_state
 
-        close_series = pd.Series(list(self._close_buffer))
+        close_values = list(self._close_buffer)
+        close_series = _align_price_history(close_values, len(close_values))
         returns = close_series.pct_change().dropna()
         if returns.empty:
             # All-NaN / non-finite closes leave no usable returns; iloc[-1]
@@ -202,7 +219,8 @@ class FeatureEngine:
             ref_returns = {}
             for ref_key, buf in self._ref_buffers.items():
                 if len(buf) >= self.warmup_bars:
-                    ref_series = pd.Series(list(buf))
+                    # Pad to the close buffer so index i is the same bar.
+                    ref_series = _align_price_history(list(buf), len(close_values))
                     ref_returns[ref_key] = ref_series.pct_change().dropna()
             if not ref_returns:
                 ref_returns = None
