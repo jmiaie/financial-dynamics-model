@@ -310,3 +310,57 @@ class TestFeatureEngine:
             last_state = state
         assert last_state is not None
         assert last_state.features is None
+
+    def test_flat_reference_does_not_blank_features(self):
+        """A reference that stops moving has an undefined correlation.
+
+        A halted or forward-filled reference has zero variance, so the rolling
+        correlation is NaN. Each bar was then dropped for as long as the
+        reference stayed flat, which is forever for a delisted reference.
+        """
+        engine = FeatureEngine()
+        n = engine.warmup_bars + 60
+        t = np.linspace(0.0, 6.0 * np.pi, n)
+        prices = 100.0 + np.linspace(0.0, 20.0, n) + np.sin(t)
+        stop = engine.warmup_bars + 10
+        blanks = 0
+        for i, price in enumerate(prices):
+            ref = float(prices[i]) * 0.5 if i < stop else np.nan
+            state = BarState(ohlcv={"close": float(price), "ref_TLT_close": ref})
+            engine.update(state)
+            if i >= engine.warmup_bars and state.features is None:
+                blanks += 1
+        assert blanks == 0
+        assert state.features is not None
+        assert np.isfinite(state.features.to_array()).all()
+
+    def test_absent_reference_key_keeps_buffers_aligned(self):
+        """A bar without the ref key must carry the reference forward.
+
+        Appending nothing leaves the ref buffer one bar behind the closes.
+        Right-aligning it then pairs every older reference price with the
+        wrong close until the buffer is cleared.
+        """
+        n = FeatureEngine()._buffer_capacity() + 40
+        t = np.linspace(0.0, 6.0 * np.pi, n)
+        prices = 100.0 + np.linspace(0.0, 20.0, n) + np.sin(t)
+        refs = 50.0 + np.cos(t * 0.7) * 3.0
+        gap = n // 2
+
+        def run(missing: str) -> list[float | None]:
+            engine = FeatureEngine()
+            out: list[float | None] = []
+            for i, price in enumerate(prices):
+                bar: dict[str, float] = {"close": float(price), "ref_TLT_close": float(refs[i])}
+                if i == gap:
+                    if missing == "absent":
+                        del bar["ref_TLT_close"]
+                    else:
+                        bar["ref_TLT_close"] = float("nan")
+                state = BarState(ohlcv=bar)
+                engine.update(state)
+                out.append(None if state.features is None else state.features.correlation_stress)
+                assert len(engine._ref_buffers["ref_TLT_close"]) == len(engine._close_buffer)
+            return out
+
+        assert run("absent") == run("nan")

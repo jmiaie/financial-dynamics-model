@@ -201,6 +201,14 @@ class FeatureEngine:
                     self._ref_buffers[key] = buf
                 buf.append(ref_price)
 
+        # A reference seen on earlier bars but absent from this one still needs
+        # a sample for this bar. Without it the buffer falls one bar behind the
+        # closes, and right-aligning it pairs every older reference price with
+        # the wrong close for as long as both buffers stay full.
+        for key, buf in self._ref_buffers.items():
+            if key not in bar_state.ohlcv and len(buf) > 0:
+                buf.append(buf[-1])
+
         if len(self._close_buffer) < self.warmup_bars:
             bar_state.features = None
             return bar_state

@@ -335,3 +335,25 @@ class TestPipelineIntegration:
         results = FinancialDynamicsPipeline().run(df)
         assert len(results) == n
         assert results["risk_adjusted_regime"].isna().all()
+
+    def test_flat_reference_does_not_wipe_regimes(self):
+        """A reference that goes flat must not null every later regime."""
+        n = 200
+        t = np.linspace(0.0, 8.0 * np.pi, n)
+        price = 100.0 + np.linspace(0.0, 30.0, n) + 2.0 * np.sin(t)
+        ref = 50.0 + np.linspace(0.0, 15.0, n) + 1.5 * np.cos(t * 0.7)
+        ref[120:] = ref[119]
+        df = pd.DataFrame(
+            {
+                "open": price,
+                "high": price * 1.01,
+                "low": price * 0.99,
+                "close": price,
+                "volume": np.full(n, 1000.0),
+                "ref_TLT_close": ref,
+            }
+        )
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        warmup = pipeline.warmup_bars
+        assert int(results["risk_adjusted_regime"].iloc[warmup:].isna().sum()) == 0
