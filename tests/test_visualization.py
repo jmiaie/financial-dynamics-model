@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 
 from financial_dynamics.phase1_regimes.regime_definitions import get_default_centroids
 from financial_dynamics.pipeline import FinancialDynamicsPipeline
+from financial_dynamics.signals import Signal, SignalType
 from financial_dynamics.types import Regime
 from financial_dynamics.visualization.dashboard import SystemDashboard
 from financial_dynamics.visualization.phase_space import PhaseSpacePlotter
@@ -517,6 +518,32 @@ class TestSignalTimeline:
         assert isinstance(fig, plt.Figure)
         plt.close(fig)
 
+    def test_matplotlib_uses_detector_bar_index(self):
+        results = pd.DataFrame(
+            {
+                "feat_volatility": [0.1, 0.2, 0.3],
+                "risk_adjusted_regime": ["CALM_TREND"] * 3,
+            },
+            index=[10, 20, 30],
+        )
+        signals = [
+            Signal(
+                SignalType.REGIME_CHANGE,
+                Regime.VOLATILE_TREND,
+                Regime.CALM_TREND,
+                0.8,
+                "changed",
+                bar_index=2,
+            )
+        ]
+
+        fig = build_signal_timeline(results, signals)
+
+        marker_offsets = fig.axes[0].collections[0].get_offsets()
+        assert marker_offsets[0, 0] == 20
+        assert marker_offsets[0, 1] == 0.2
+        plt.close(fig)
+
     def test_plotly_returns_dict(self, pipeline_with_signals):
         results, signals = pipeline_with_signals
         figures = build_signal_timeline_plotly(results, signals)
@@ -531,6 +558,28 @@ class TestSignalTimeline:
         results = pipeline.run(df)
         figures = build_signal_timeline_plotly(results, [])
         assert figures == {}
+
+    def test_plotly_uses_detector_bar_index_for_latest_bar(self):
+        results = pd.DataFrame(
+            {"feat_volatility": [0.1, 0.2, 0.3]},
+            index=[10, 20, 30],
+        )
+        signals = [
+            Signal(
+                SignalType.REGIME_CHANGE,
+                Regime.VOLATILE_TREND,
+                Regime.CALM_TREND,
+                0.8,
+                "changed",
+                bar_index=3,
+            )
+        ]
+
+        figures = build_signal_timeline_plotly(results, signals)
+
+        marker_trace = figures["price_signals"].data[1]
+        assert list(marker_trace.x) == [30]
+        assert list(marker_trace.y) == [0.3]
 
     def test_plotly_dark_template(self, pipeline_with_signals):
         results, signals = pipeline_with_signals

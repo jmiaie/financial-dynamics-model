@@ -66,6 +66,7 @@ class FinancialDynamicsPipeline:
         self._stabilization_engine = StabilizationEngine(self.config.stabilization)
         self._risk_engine = RiskConditioningEngine(self.config.risk)
         self._bar_count = 0
+        self._current_probabilities: RegimeProbabilities | None = None
 
     @property
     def warmup_bars(self) -> int:
@@ -90,6 +91,10 @@ class FinancialDynamicsPipeline:
 
         self._centroid_engine.update(state)
         self._transition_engine.update(state)
+        if state.posterior_probabilities is not None:
+            self._current_probabilities = RegimeProbabilities(
+                probs=state.posterior_probabilities.probs.copy()
+            )
         self._stabilization_engine.update(state)
         self._risk_engine.update(state)
 
@@ -135,12 +140,11 @@ class FinancialDynamicsPipeline:
         Returns None if the pipeline hasn't processed enough data yet.
         """
         prev = self._transition_engine._prev_regime
-        if prev is None:
+        if prev is None or self._current_probabilities is None:
             return None
 
         tm = self._transition_engine.get_transition_matrix()
-        current_probs = RegimeProbabilities(probs=tm[int(prev)])
-        return forecast_regimes(tm, prev, current_probs, horizon=horizon)
+        return forecast_regimes(tm, prev, self._current_probabilities, horizon=horizon)
 
     def reset(self) -> None:
         self._feature_engine.reset()
@@ -148,6 +152,7 @@ class FinancialDynamicsPipeline:
         self._stabilization_engine.reset()
         self._risk_engine.reset()
         self._bar_count = 0
+        self._current_probabilities = None
 
     @staticmethod
     def _state_to_record(state: BarState) -> BarRecord:

@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
+from collections import deque
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +13,7 @@ import numpy as np
 
 from financial_dynamics.config import PipelineConfig
 from financial_dynamics.pipeline import FinancialDynamicsPipeline
-from financial_dynamics.types import Regime
+from financial_dynamics.types import Regime, RegimeProbabilities
 
 
 def save_state(pipeline: FinancialDynamicsPipeline, path: str | Path) -> None:
@@ -22,8 +25,21 @@ def save_state(pipeline: FinancialDynamicsPipeline, path: str | Path) -> None:
     state = _extract_state(pipeline)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w") as f:
-        json.dump(state, f, indent=2)
+    temp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as f:
+            temp_path = Path(f.name)
+            json.dump(state, f, indent=2)
+        os.replace(temp_path, path)
+    finally:
+        if temp_path is not None and temp_path.exists():
+            temp_path.unlink()
 
 
 def load_state(path: str | Path) -> FinancialDynamicsPipeline:
@@ -54,9 +70,15 @@ def _extract_state(pipeline: FinancialDynamicsPipeline) -> dict[str, Any]:
     return {
         "version": 1,
         "bar_count": pipeline._bar_count,
+        "current_probabilities": (
+            pipeline._current_probabilities.probs.tolist()
+            if pipeline._current_probabilities is not None
+            else None
+        ),
         "config": _extract_config(pipeline.config),
         "feature_engine": {
             "close_buffer": list(fe._close_buffer),
+            "ref_buffers": {key: list(buf) for key, buf in fe._ref_buffers.items()},
             "normalizer_history": [arr.tolist() for arr in fe.normalizer._history],
         },
         "transition_engine": {
@@ -96,6 +118,10 @@ def _restore_state(pipeline: FinancialDynamicsPipeline, state: dict[str, Any]) -
     fe_state = state["feature_engine"]
     fe._close_buffer.clear()
     fe._close_buffer.extend(fe_state["close_buffer"])
+    fe._ref_buffers = {
+        key: deque(values, maxlen=fe._buffer_capacity())
+        for key, values in fe_state.get("ref_buffers", {}).items()
+    }
     fe.normalizer._history = [np.array(arr) for arr in fe_state["normalizer_history"]]
 
     te = pipeline._transition_engine
@@ -104,6 +130,12 @@ def _restore_state(pipeline: FinancialDynamicsPipeline, state: dict[str, Any]) -
     te._transition_matrix = np.array(te_state["transition_matrix"])
     te._prev_regime = (
         Regime(te_state["prev_regime"]) if te_state["prev_regime"] is not None else None
+    )
+    current_probabilities = state.get("current_probabilities")
+    pipeline._current_probabilities = (
+        RegimeProbabilities(probs=np.array(current_probabilities))
+        if current_probabilities is not None
+        else None
     )
 
     se = pipeline._stabilization_engine

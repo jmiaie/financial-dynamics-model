@@ -4,7 +4,9 @@ import json
 
 import numpy as np
 import pandas as pd
+import pytest
 
+import financial_dynamics.persistence.state_io as state_io
 from financial_dynamics.config import PipelineConfig
 from financial_dynamics.persistence import load_state, save_state
 from financial_dynamics.persistence.state_io import _extract_state
@@ -104,6 +106,30 @@ class TestSaveLoad:
 
         assert pipeline._transition_engine._prev_regime == restored._transition_engine._prev_regime
 
+    def test_roundtrip_preserves_forecast_probabilities(self, synthetic_ohlcv, tmp_path):
+        df, _ = synthetic_ohlcv
+        pipeline = FinancialDynamicsPipeline()
+        pipeline.run(df)
+
+        path = tmp_path / "state.json"
+        save_state(pipeline, path)
+        restored = load_state(path)
+
+        original_forecast = pipeline.forecast(horizon=3)
+        restored_forecast = restored.forecast(horizon=3)
+        assert original_forecast is not None
+        assert restored_forecast is not None
+        np.testing.assert_allclose(
+            restored_forecast.current_probabilities.probs,
+            original_forecast.current_probabilities.probs,
+        )
+        for actual, expected in zip(
+            restored_forecast.horizon_probabilities,
+            original_forecast.horizon_probabilities,
+            strict=True,
+        ):
+            np.testing.assert_allclose(actual.probs, expected.probs)
+
     def test_roundtrip_preserves_stabilization_state(self, synthetic_ohlcv, tmp_path):
         df, _ = synthetic_ohlcv
         pipeline = FinancialDynamicsPipeline()
@@ -192,6 +218,60 @@ class TestResumption:
         restored = load_state(path)
         assert restored._bar_count == 0
         assert restored._transition_engine._prev_regime is None
+
+    def test_roundtrip_preserves_multi_asset_reference_buffers(self, tmp_path):
+        rng = np.random.default_rng(123)
+        n = 120
+        prices = 100 + np.cumsum(rng.normal(0, 0.5, n))
+        df = pd.DataFrame(
+            {
+                "open": prices - 0.2,
+                "high": prices + abs(rng.normal(0, 0.3, n)),
+                "low": prices - abs(rng.normal(0, 0.3, n)),
+                "close": prices,
+                "volume": rng.integers(1000, 5000, n),
+                "ref_VIX_close": 20 + np.cumsum(rng.normal(0, 0.2, n)),
+                "ref_TLT_close": 90 + np.cumsum(rng.normal(0, 0.1, n)),
+            }
+        )
+
+        split = 80
+        pipeline = FinancialDynamicsPipeline()
+        pipeline.run(df.iloc[:split])
+        path = tmp_path / "multi_asset_checkpoint.json"
+        save_state(pipeline, path)
+
+        restored = load_state(path)
+
+        original_buffers = pipeline._feature_engine._ref_buffers
+        restored_buffers = restored._feature_engine._ref_buffers
+        assert set(restored_buffers) == {"ref_VIX_close", "ref_TLT_close"}
+        for key, original in original_buffers.items():
+            assert list(restored_buffers[key]) == list(original)
+
+        expected = pipeline.step(df.iloc[split].to_dict())
+        actual = restored.step(df.iloc[split].to_dict())
+        assert expected.features is not None
+        assert actual.features is not None
+        np.testing.assert_allclose(actual.features.to_array(), expected.features.to_array())
+
+    def test_failed_save_leaves_existing_checkpoint_intact(self, tmp_path, monkeypatch):
+        pipeline = FinancialDynamicsPipeline()
+        path = tmp_path / "state.json"
+        original = '{"sentinel": true}'
+        path.write_text(original)
+
+        def fail_dump(data, fp, indent):
+            fp.write('{"partial":')
+            raise RuntimeError("simulated serialization failure")
+
+        monkeypatch.setattr(state_io.json, "dump", fail_dump)
+
+        with pytest.raises(RuntimeError, match="simulated serialization failure"):
+            state_io.save_state(pipeline, path)
+
+        assert path.read_text() == original
+        assert list(tmp_path.glob(".state.json.*.tmp")) == []
 
 
 class TestExtractState:
