@@ -600,6 +600,51 @@ class TestSignalTimeline:
         assert callable(build_signal_timeline_plotly)
 
 
+def _regime_names(results: pd.DataFrame) -> list[str | None]:
+    column = results["risk_adjusted_regime"].tolist()
+    return [None if pd.isna(value) else str(value) for value in column]
+
+
+class TestStreamlitPipelineIsolation:
+    def test_each_call_gets_an_independent_pipeline(self, synthetic_ohlcv):
+        from app import get_pipeline
+
+        df, _ = synthetic_ohlcv
+        first = get_pipeline()
+        second = get_pipeline()
+        assert first is not second
+
+        first.run(df)
+        assert first._bar_count == len(df)
+        assert first.forecast() is not None
+        assert second._bar_count == 0
+        assert second.forecast() is None
+
+    def test_concurrent_runs_match_their_own_data(self, calm_trend_data, volatile_trend_data):
+        import threading
+
+        from app import get_pipeline
+
+        frames = {"calm": calm_trend_data, "volatile": volatile_trend_data}
+        sequential = {
+            name: _regime_names(get_pipeline().run(frame)) for name, frame in frames.items()
+        }
+        concurrent: dict[str, list[str | None]] = {}
+        barrier = threading.Barrier(2)
+
+        def _run(name: str) -> None:
+            barrier.wait()
+            concurrent[name] = _regime_names(get_pipeline().run(frames[name]))
+
+        threads = [threading.Thread(target=_run, args=(name,)) for name in frames]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        assert concurrent == sequential
+
+
 class TestStreamlitRegimeHeader:
     def test_warmup_only_does_not_raise(self):
         from app import _latest_regime_confidence, plot_features, plot_regime_probabilities

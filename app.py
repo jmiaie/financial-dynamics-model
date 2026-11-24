@@ -228,9 +228,15 @@ def load_data(symbol: str, period: str, interval: str):
         return None, str(e)
 
 
-@st.cache_resource
 def get_pipeline():
-    """Get or create pipeline instance."""
+    """Return a new pipeline for this script run.
+
+    ``run`` resets and refits the instance, and the dashboard reads that same
+    instance's transition matrix and forecast after the run. A process-global
+    cache would share the mutable pipeline across Streamlit sessions, so one
+    user's ticker could overwrite another's matrix, forecast, and in-flight
+    regime labels.
+    """
     config = PipelineConfig.from_yaml("config/default.yaml")
     return FinancialDynamicsPipeline(config)
 
