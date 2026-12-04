@@ -66,6 +66,7 @@ class FinancialDynamicsPipeline:
         self._stabilization_engine = StabilizationEngine(self.config.stabilization)
         self._risk_engine = RiskConditioningEngine(self.config.risk)
         self._bar_count = 0
+        self._last_state: BarState | None = None
 
     @property
     def warmup_bars(self) -> int:
@@ -94,6 +95,8 @@ class FinancialDynamicsPipeline:
         self._risk_engine.update(state)
 
         self._bar_count += 1
+        if state.risk_adjusted_regime is not None:
+            self._last_state = state
         return state
 
     def run(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -113,7 +116,15 @@ class FinancialDynamicsPipeline:
         self.reset()
 
         results: list[BarRecord] = []
-        for idx, row in df.iterrows():
+        # Only OHLCV and reference-asset closes are consumed; anything else in
+        # the frame (dividends, symbols, timestamps) is ignored rather than
+        # coerced to float.
+        bar_columns = [
+            c
+            for c in df.columns
+            if c in required or (str(c).startswith("ref_") and str(c).endswith("_close"))
+        ]
+        for idx, row in df[bar_columns].iterrows():
             bar: dict[str, float] = {str(k): float(v) for k, v in row.items()}
             state = self.step(bar, timestamp=str(idx))
             results.append(self._state_to_record(state))
@@ -132,15 +143,25 @@ class FinancialDynamicsPipeline:
     def forecast(self, horizon: int = 10) -> RegimeForecast | None:
         """Forecast regime probabilities k steps ahead from current state.
 
-        Returns None if the pipeline hasn't processed enough data yet.
+        Step k of the forecast is the current posterior propagated k bars
+        through the learned transition matrix. Returns None if the pipeline
+        hasn't classified a bar yet.
         """
-        prev = self._transition_engine._prev_regime
-        if prev is None:
+        last = self._last_state
+        if last is None or last.risk_adjusted_regime is None:
+            return None
+
+        current_probs = last.posterior_probabilities or last.raw_probabilities
+        if current_probs is None:
             return None
 
         tm = self._transition_engine.get_transition_matrix()
-        current_probs = RegimeProbabilities(probs=tm[int(prev)])
-        return forecast_regimes(tm, prev, current_probs, horizon=horizon)
+        return forecast_regimes(
+            tm,
+            last.risk_adjusted_regime,
+            RegimeProbabilities(probs=current_probs.probs.copy()),
+            horizon=horizon,
+        )
 
     def reset(self) -> None:
         self._feature_engine.reset()
@@ -148,6 +169,7 @@ class FinancialDynamicsPipeline:
         self._stabilization_engine.reset()
         self._risk_engine.reset()
         self._bar_count = 0
+        self._last_state = None
 
     @staticmethod
     def _state_to_record(state: BarState) -> BarRecord:

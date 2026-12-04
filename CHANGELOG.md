@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-04
+
+Audit release. No change to how regimes are classified.
+
+### Fixed
+
+- **Base install could not be imported** — `import financial_dynamics` failed with `ModuleNotFoundError: plotly` unless the `[dashboard]` extra was installed, because 1.2.0 imported the chart builders eagerly. They now load on first access.
+- **Forecast was one step late** — `pipeline.forecast()` seeded the projection with a transition-matrix row, so step *k* showed bar *k+1*. It now starts from the current posterior, and reports the final (risk-adjusted) regime rather than the raw per-bar one.
+- **Signal `bar_index` was off by one** — indices were 1-based, so the signal timeline drew every marker one bar late and dropped a signal on the last bar. They are now 0-based row positions.
+- **`REGIME_STABILIZED` signals reported the wrong `previous_regime`** — it always equalled the new regime.
+- **Saved state lost reference-asset history** — `save_state` did not persist multi-asset buffers, so a resumed pipeline silently fell back to single-asset kurtosis for about 60 bars. State files are now version 2; version 1 files still load.
+- **Reference assets on another exchange were silently dropped** — `fetch_multi_asset` matched on exact timestamps, which never line up across exchange time zones (SPY vs ^VIX). Bars are now matched by session date, or by instant for intraday data.
+- **`pipeline.run()` crashed on non-numeric columns** — extra columns such as a ticker symbol are now ignored.
+- **Dashboard shared one pipeline between all visitors** — concurrent sessions could overwrite each other's learned state. Each run now builds its own.
+- Clean checkouts failed `make lint` and `make typecheck`: `ruff`, `pandas-stubs` and `pre-commit` were missing from the `dev` extra.
+
+### Changed
+
+- README states that the 80.6% accuracy figure is in-sample on synthetic data and reports the out-of-sample results; README and dashboard carry a not-investment-advice notice.
+- Dashboard names the actual error when live data is unavailable.
+- Test count: 301 → 316 across 25 test files, 94% coverage.
+
 ## [1.2.0] - 2026-05-22
 
 ### Added
@@ -84,6 +106,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Multi-language Documentation** — English, Chinese, Japanese, Korean, Spanish, Portuguese
 - **CI/CD** — GitHub Actions for testing (Python 3.10-3.13), linting, build verification, automated PyPI publishing
 
+[1.2.1]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jmiaie/financial-dynamics-model/releases/tag/v1.0.0

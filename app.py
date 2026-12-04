@@ -195,11 +195,15 @@ def load_data(symbol: str, period: str, interval: str):
         return None, str(e)
 
 
-@st.cache_resource
 def get_pipeline():
-    """Get or create pipeline instance."""
-    config = PipelineConfig.from_yaml("config/default.yaml")
-    return FinancialDynamicsPipeline(config)
+    """Build a fresh pipeline for this run.
+
+    The pipeline is stateful (transition counts, buffers, last regime), so it
+    must not be shared: a cached instance would be mutated by every visitor and
+    could show one session the state learned from another session's ticker.
+    """
+    config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config", "default.yaml")
+    return FinancialDynamicsPipeline(PipelineConfig.from_yaml(config_path))
 
 
 def plot_price_with_regimes(df: pd.DataFrame, results: pd.DataFrame):
@@ -397,6 +401,10 @@ def main():
         '<p class="subtitle">Transparent, Bayesian market regime classification for quantitative trading</p>',
         unsafe_allow_html=True,
     )
+    st.caption(
+        "Research demo — not investment advice. Regime labels, forecasts and signals are "
+        "model output with no warranty of accuracy; out-of-sample validation is still in progress."
+    )
     st.divider()
 
     # Sidebar configuration
@@ -463,8 +471,8 @@ def main():
 
             if error:
                 st.warning(
-                    f"⚠️ Live data unavailable for **{symbol}** (Yahoo Finance rate limit on shared cloud IPs). "
-                    "Showing synthetic demo data instead.",
+                    f"⚠️ Live data unavailable for **{symbol}** ({error}). "
+                    "Showing synthetic demo data instead — the charts below are NOT this ticker.",
                     icon="📊",
                 )
                 df = _generate_synthetic_fallback()

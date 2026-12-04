@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import deque
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,8 @@ import numpy as np
 from financial_dynamics.config import PipelineConfig
 from financial_dynamics.pipeline import FinancialDynamicsPipeline
 from financial_dynamics.types import Regime
+
+STATE_VERSION = 2
 
 
 def save_state(pipeline: FinancialDynamicsPipeline, path: str | Path) -> None:
@@ -36,6 +39,13 @@ def load_state(path: str | Path) -> FinancialDynamicsPipeline:
     with open(path) as f:
         state = json.load(f)
 
+    version = state.get("version")
+    if version not in (1, STATE_VERSION):
+        raise ValueError(
+            f"Unsupported pipeline state version {version!r} in {path} "
+            f"(this release reads versions 1 and {STATE_VERSION})"
+        )
+
     config = PipelineConfig()
     _restore_config(config, state.get("config", {}))
 
@@ -52,11 +62,12 @@ def _extract_state(pipeline: FinancialDynamicsPipeline) -> dict[str, Any]:
     re = pipeline._risk_engine
 
     return {
-        "version": 1,
+        "version": STATE_VERSION,
         "bar_count": pipeline._bar_count,
         "config": _extract_config(pipeline.config),
         "feature_engine": {
             "close_buffer": list(fe._close_buffer),
+            "ref_buffers": {key: list(buf) for key, buf in fe._ref_buffers.items()},
             "normalizer_history": [arr.tolist() for arr in fe.normalizer._history],
         },
         "transition_engine": {
@@ -96,6 +107,10 @@ def _restore_state(pipeline: FinancialDynamicsPipeline, state: dict[str, Any]) -
     fe_state = state["feature_engine"]
     fe._close_buffer.clear()
     fe._close_buffer.extend(fe_state["close_buffer"])
+    fe._ref_buffers.clear()
+    # Absent in version-1 files, which predate multi-asset persistence.
+    for key, values in fe_state.get("ref_buffers", {}).items():
+        fe._ref_buffers[key] = deque(values, maxlen=fe._close_buffer.maxlen)
     fe.normalizer._history = [np.array(arr) for arr in fe_state["normalizer_history"]]
 
     te = pipeline._transition_engine
@@ -141,6 +156,7 @@ def _extract_config(config: PipelineConfig) -> dict[str, Any]:
             "normalization_method": config.features.normalization_method,
             "normalization_window": config.features.normalization_window,
             "feature_weights": config.features.feature_weights,
+            "reference_symbols": config.features.reference_symbols,
         },
         "regimes": {
             "temperature": config.regimes.temperature,

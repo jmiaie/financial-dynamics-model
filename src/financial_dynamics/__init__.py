@@ -1,6 +1,8 @@
 """Financial Dynamics Model - System Dynamics applied to financial time series."""
 
-__version__ = "1.2.0"
+__version__ = "1.2.1"
+
+from typing import TYPE_CHECKING, Any
 
 from financial_dynamics.backtesting import BacktestEvaluator
 from financial_dynamics.calibration import Calibrator, HyperparameterTuner
@@ -17,11 +19,26 @@ from financial_dynamics.types import (
     Regime,
     RegimeProbabilities,
 )
-from financial_dynamics.visualization import (
-    SystemDashboard,
-    build_phase_space_3d,
-    build_regime_vol_map,
-)
+
+if TYPE_CHECKING:
+    from financial_dynamics.visualization import (
+        SystemDashboard,
+        build_phase_space_3d,
+        build_regime_vol_map,
+    )
+
+# Chart builders load on first access: matplotlib is heavy and plotly is an
+# optional extra, so neither may be required just to import the package.
+_LAZY_VISUALIZATION = frozenset({"SystemDashboard", "build_phase_space_3d", "build_regime_vol_map"})
+
+
+def __getattr__(name: str) -> Any:
+    if name in _LAZY_VISUALIZATION:
+        from financial_dynamics import visualization
+
+        return getattr(visualization, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     "NUM_REGIMES",

@@ -8,9 +8,9 @@
 [![Python](https://img.shields.io/pypi/pyversions/financial-dynamics?style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![CI](https://img.shields.io/github/actions/workflow/status/jmiaie/financial-dynamics-model/ci.yml?style=flat-square&label=CI)](https://github.com/jmiaie/financial-dynamics-model/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d7377.svg?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-301%20passed-0d7377?style=flat-square)](#testing)
+[![Tests](https://img.shields.io/badge/tests-316%20passed-0d7377?style=flat-square)](#testing)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
-[![Coverage](https://img.shields.io/badge/coverage-98%25-0d7377?style=flat-square)](#testing)
+[![Coverage](https://img.shields.io/badge/coverage-94%25-0d7377?style=flat-square)](#testing)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
 [![Streamlit](https://img.shields.io/badge/demo-live-0d7377?style=flat-square&logo=streamlit)](https://financial-dynamics-model.streamlit.app)
 
@@ -24,8 +24,8 @@
 
 <table>
 <tr>
-<td align="center"><strong>80.6%</strong><br><sub>Accuracy</sub></td>
-<td align="center"><strong>301</strong><br><sub>Unit Tests</sub></td>
+<td align="center"><strong>80.6%</strong><br><sub>In-sample accuracy<br>(synthetic data)</sub></td>
+<td align="center"><strong>316</strong><br><sub>Unit Tests</sub></td>
 <td align="center"><strong>5</strong><br><sub>Pipeline Phases</sub></td>
 <td align="center"><strong>4</strong><br><sub>Market Regimes</sub></td>
 <td align="center"><strong>12</strong><br><sub>3D Viz Layers</sub></td>
@@ -35,6 +35,19 @@
 </div>
 
 ---
+
+## Validation Status
+
+Read this before relying on the output.
+
+- **The 80.6% figure is in-sample.** It is the accuracy on one 240-bar synthetic series after fitting centroids to that same series' labels. It is not a forecast of real-market performance.
+- **Out of sample it does not hold up yet.** The same calibrated configuration scores about 58% on fresh synthetic series of the same shape and about 36% on four-cycle series; a volatility-quartile baseline scores about 59% on both. With the default configuration the pipeline averages about 55%.
+- **The final regime label is noisy.** `risk_adjusted_regime` changes roughly ten times more often than the true regime in synthetic tests, because the risk overlays re-derive the label from per-bar probabilities. `stabilized_regime` is the smooth series.
+- **No validation on real market data has been published.** There are no ground-truth regime labels for real markets, so this needs an economic test (for example regime-conditioned returns, drawdowns, or volatility forecasts on held-out history).
+
+Reproduce the numbers with `python scripts/run_benchmark.py` and `python scripts/run_calibration.py`.
+
+> **Not investment advice.** This is research software. Regime labels, forecasts and signals are model output, provided as is, with no warranty of accuracy. Do not use them as the sole basis for any trading or investment decision.
 
 ## Why Financial Dynamics?
 
@@ -298,7 +311,7 @@ risk:
 
 ## Testing
 
-**301 tests** across **24 test files** — 98% coverage (90% minimum enforced in CI).
+**316 tests** across **25 test files** — 94% coverage (90% minimum enforced in CI).
 
 ```bash
 make test            # run full suite

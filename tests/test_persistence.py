@@ -7,7 +7,7 @@ import pandas as pd
 
 from financial_dynamics.config import PipelineConfig
 from financial_dynamics.persistence import load_state, save_state
-from financial_dynamics.persistence.state_io import _extract_state
+from financial_dynamics.persistence.state_io import STATE_VERSION, _extract_state
 from financial_dynamics.pipeline import FinancialDynamicsPipeline
 
 
@@ -31,7 +31,7 @@ class TestSaveLoad:
 
         with open(path) as f:
             data = json.load(f)
-        assert data["version"] == 1
+        assert data["version"] == STATE_VERSION
         assert "config" in data
         assert "transition_engine" in data
 
