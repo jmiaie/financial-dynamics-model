@@ -24,7 +24,7 @@ New defaults, chosen on out-of-sample real-data results (`docs/VALIDATION.md`). 
 
 ### Migrating
 
-To keep 1.x output, set:
+To keep 1.x output, use `PipelineConfig.legacy_v1()`, which restores the three changed defaults exactly (checked against the 1.2.1 output on synthetic series: every numeric column equal to 1e-12 and every label identical). The equivalent settings are:
 
 ```yaml
 features:

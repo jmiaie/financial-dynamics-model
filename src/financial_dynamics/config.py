@@ -81,6 +81,28 @@ class PipelineConfig:
     risk: RiskConfig = field(default_factory=RiskConfig)
 
     @classmethod
+    def legacy_v1(cls) -> PipelineConfig:
+        """The 1.x default configuration.
+
+        2.0 changed three defaults: features are normalized against all history
+        rather than the trailing 252 bars, the default centroids were refitted
+        to real data, and the final label follows the stabilized regime
+        (``risk.label_mode="held"``). This returns the previous values, so
+        results that must stay reproducible, such as a frozen research
+        configuration, do not move when the package is upgraded.
+        """
+        config = cls()
+        config.features.normalization_window = 252
+        config.regimes.centroids = {
+            "CALM_TREND": [0.1, 0.8, 0.05, 0.1, 0.1],
+            "VOLATILE_TREND": [0.8, 0.7, 0.3, 0.5, 0.6],
+            "CHOP": [0.4, 0.2, 0.15, 0.3, 0.3],
+            "RISK_OFF": [0.9, 0.3, 0.8, 0.9, 0.9],
+        }
+        config.risk.label_mode = "overlay"
+        return config
+
+    @classmethod
     def from_yaml(cls, path: str | Path) -> PipelineConfig:
         """Load configuration from YAML, merging with defaults."""
         path = Path(path)

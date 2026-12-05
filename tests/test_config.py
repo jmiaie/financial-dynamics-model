@@ -109,3 +109,48 @@ def test_default_yaml_matches_dataclass_defaults():
 
     path = Path(__file__).parent.parent / "config" / "default.yaml"
     assert asdict(PipelineConfig.from_yaml(path)) == asdict(PipelineConfig())
+
+
+class TestLegacyV1:
+    def test_restores_the_1x_defaults(self):
+        from financial_dynamics.config import PipelineConfig
+
+        legacy = PipelineConfig.legacy_v1()
+        assert legacy.features.normalization_window == 252
+        assert legacy.risk.label_mode == "overlay"
+        assert legacy.regimes.centroids["CALM_TREND"] == [0.1, 0.8, 0.05, 0.1, 0.1]
+        assert legacy.regimes.centroids["RISK_OFF"] == [0.9, 0.3, 0.8, 0.9, 0.9]
+
+    def test_does_not_touch_other_settings_or_share_state(self):
+        from dataclasses import asdict
+
+        from financial_dynamics.config import PipelineConfig
+
+        legacy, current = PipelineConfig.legacy_v1(), PipelineConfig()
+        for section in ("transitions", "stabilization"):
+            assert asdict(getattr(legacy, section)) == asdict(getattr(current, section))
+
+        legacy.regimes.centroids["CHOP"][0] = 9.0
+        assert PipelineConfig().regimes.centroids["CHOP"][0] != 9.0
+        assert PipelineConfig.legacy_v1().regimes.centroids["CHOP"][0] == 0.4
+
+    def test_matches_the_new_defaults_on_nothing_that_changed(self):
+        from financial_dynamics.config import PipelineConfig
+
+        legacy, current = PipelineConfig.legacy_v1(), PipelineConfig()
+        assert legacy.features.normalization_window != current.features.normalization_window
+        assert legacy.regimes.centroids != current.regimes.centroids
+        assert legacy.risk.label_mode != current.risk.label_mode
+
+    def test_legacy_pipeline_keeps_the_noisy_overlay_label(self, synthetic_ohlcv):
+        """legacy_v1 must stay behaviourally distinct: far more label changes than 2.0."""
+        from financial_dynamics import FinancialDynamicsPipeline
+        from financial_dynamics.config import PipelineConfig
+
+        df, _ = synthetic_ohlcv
+
+        def switches(config):
+            labels = FinancialDynamicsPipeline(config).run(df)["risk_adjusted_regime"].dropna()
+            return int((labels != labels.shift()).sum() - 1)
+
+        assert switches(PipelineConfig.legacy_v1()) > 2 * switches(PipelineConfig())
