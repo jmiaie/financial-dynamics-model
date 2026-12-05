@@ -8,7 +8,7 @@ All development work is complete. The Financial Dynamics Model is production-rea
 
 ### Core System
 - ✅ **5-phase pipeline** (feature engineering, centroid classification, Markov transitions, stabilization, risk overlays)
-- ✅ **80.6% accuracy** on calibrated datasets vs 57.8% baseline
+- ⚠️ The earlier 80.6% accuracy figure was in-sample on synthetic data and has been retired; see docs/VALIDATION.md for out-of-sample results on real data
 - ✅ **219 unit tests** — all passing
 - ✅ **Fully explainable** — no black-box neural networks
 - ✅ **Type hints** throughout — mypy compatible
@@ -120,7 +120,7 @@ Total: 219 passed in 97.89s
 
 | Metric | Value |
 |--------|-------|
-| Accuracy (80.6% regime classification) | vs 57.8% baseline |
+| Real-data validation (docs/VALIDATION.md) | Risk-Off drawdown lift 1.7, level with a volatility baseline; no trading edge |
 | Unit test coverage | 219 tests |
 | Code complexity (signals/detector.py) | CC=6 (was 13) |
 | Features (Phase 0) | 5D normalized vectors |

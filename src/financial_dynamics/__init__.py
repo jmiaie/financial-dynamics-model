@@ -1,6 +1,6 @@
 """Financial Dynamics Model - System Dynamics applied to financial time series."""
 
-__version__ = "1.3.0"
+__version__ = "2.0.0"
 
 from typing import TYPE_CHECKING, Any
 

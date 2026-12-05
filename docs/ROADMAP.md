@@ -12,9 +12,9 @@ The numbers every sprint is judged against. Out-of-sample means across nine asse
 
 | Metric | 1.2 default | 2.0 default | Baseline to beat (vol. quartile) | Target |
 |---|---|---|---|---|
-| Next-month volatility explained | 5% | see VALIDATION.md | 27% | ≥ 27% |
-| Drawdown warning lift | 1.4 | see VALIDATION.md | 1.8 | ≥ 2.0 |
-| Label changes per year | 55 | see VALIDATION.md | 23 | ≤ 12 |
+| Next-month volatility explained | 5% | 15% | 27% | ≥ 27% |
+| Drawdown warning lift | 1.4 | 1.7 | 1.8 | ≥ 2.0 |
+| Label changes per year | 55 | 8 ✅ | 23 | ≤ 12 |
 
 ## Phase 1 — Trustworthy core ✅
 
@@ -31,6 +31,7 @@ Goal: the library is correct, honest about what it can do, and usable on real da
 | 1.3 Defaults (v2.0) | Final label follows the stabilized regime with a held Risk-Off | ✅ |
 | 1.3 Defaults (v2.0) | Label-free per-asset calibration (`calibrate_unsupervised`) | ✅ |
 | 1.3 Defaults (v2.0) | Dashboard off the deprecated Streamlit width option | ✅ |
+| 1.3 Defaults (v2.0) | Retire the in-sample 80.6% synthetic figure from the English README | ✅ |
 
 ## Phase 2 — Close the gap to the baseline ⏳
 
@@ -38,7 +39,7 @@ Goal: match or beat a trailing-volatility quartile on the scoreboard. If Sprint 
 
 ### Sprint 2.1 — Cross-asset information
 
-- [x] Test VIX and credit (HYG) as reference assets in the validation script
+- [x] Test VIX and credit (HYG) as reference assets in the validation script — small gain (volatility information 15.6% to 17.0%, drawdown lift 1.61 to 1.74)
 - [ ] Replace the correlation-stress feature with direct reference levels (VIX percentile, credit-spread proxy) and rerun
 - [ ] Decide: keep, replace or drop the cross-asset feature based on the scoreboard
 
@@ -58,8 +59,10 @@ Goal: match or beat a trailing-volatility quartile on the scoreboard. If Sprint 
 
 ### Sprint 2.4 — Regime semantics
 
-- [ ] Check that each regime's realized behaviour matches its name (trend, volatility, drawdown by regime), per asset
-- [ ] Rename or merge regimes that do not separate (Volatile Trend and Chop are the candidates)
+- [x] First check on SPY: Risk-Off behaves as named; Volatile Trend has the lowest volatility and Chop is almost never selected
+- [ ] Repeat the check per asset and publish the table
+- [ ] Rename or merge regimes that do not separate (Volatile Trend and Chop are the candidates), or present the output as Risk-Off / not
+- [ ] Replace or retire the synthetic labelled benchmark, on which the 2.0 defaults score at chance
 - [ ] Transition matrix learned from the final label rather than the raw per-bar label
 
 ## Phase 3 — Product ⏳
@@ -99,9 +102,9 @@ Goal: find out whether anyone will pay, before building more.
 
 | Decision | Context | Owner |
 |---|---|---|
-| ❓ Reconcile private and public repositories | The public `financial-dynamics-model` is at 1.1.0 with its own pre-registered study; this repository is at 2.0 with different defaults. The public study's configuration is frozen, so 2.0 must not silently replace it | Jeff |
+| ❓ Reconcile private and public repositories | The public `financial-dynamics-model` is at 1.1.0 with its own pre-registered study, which already reports no predictive or trading edge. This repository is at 2.0 with different defaults. The public study's configuration is frozen, so 2.0 must not silently replace it | Jeff |
 | ❓ Publish 2.0 to PyPI | Changes default output for every user; needs the repository decision first | Jeff |
-| ❓ Retire the 80.6% synthetic figure | It is in-sample; the README qualifies it but still shows it | Jeff |
+| ❓ Update the five translated READMEs | They still show the retired 80.6% figure and predate the validation section | Jeff |
 
 ## Log
 

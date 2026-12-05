@@ -5,6 +5,49 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-05
+
+New defaults, chosen on out-of-sample real-data results (`docs/VALIDATION.md`). **Output changes for every user of the default configuration.**
+
+### Changed (breaking)
+
+- **Features are normalized against all history seen so far**, not the trailing 252 bars (`features.normalization_window: null`). Computed from running statistics, so memory stays constant on long streams.
+- **Default centroids are fitted to real data**: clustered without labels on the pooled 2004–2013 training windows of nine liquid assets.
+- **The final label follows the stabilized regime** (`risk.label_mode: held`). Risk-Off is entered as soon as the stressors confirm it and held until five quiet bars pass; an unconfirmed Risk-Off is demoted. The previous behaviour, which re-derived the label each bar and discarded the smoothing, is available as `risk.label_mode: overlay`.
+- Effect on real data, out of sample: volatility information 5% → 15%, drawdown lift 1.4 → 1.7, label changes 55 → 8 a year.
+- On the labelled synthetic benchmark the new defaults score at chance (about 27%). See `docs/VALIDATION.md`.
+- Dashboard requires `streamlit>=1.52` (replaces the deprecated `use_container_width`).
+
+### Migrating
+
+To keep 1.x output, set:
+
+```yaml
+features:
+  normalization_window: 252
+regimes:
+  centroids:
+    CALM_TREND:     [0.1, 0.8, 0.05, 0.1, 0.1]
+    VOLATILE_TREND: [0.8, 0.7, 0.3,  0.5, 0.6]
+    CHOP:           [0.4, 0.2, 0.15, 0.3, 0.3]
+    RISK_OFF:       [0.9, 0.3, 0.8,  0.9, 0.9]
+risk:
+  label_mode: overlay
+```
+
+State files saved by 1.x resume in `overlay` mode with their saved configuration, so a running pipeline does not change behaviour on upgrade.
+
+### Added
+
+- `risk.label_mode`, `risk.riskoff_entry_probability`, `risk.riskoff_release_bars`.
+- Validation script: `--references` for cross-asset features.
+- `docs/ROADMAP.md`: tracked sprint and phase plan with a scoreboard.
+- Test count: 352 → 360, 95% coverage.
+
+### Fixed
+
+- Per-asset validation results were excluded from the repository by a `*.csv` ignore rule, so the links in the 1.3.0 report were dead.
+
 ## [1.3.0] - 2026-12-05
 
 ### Added
@@ -120,6 +163,7 @@ Audit release. No change to how regimes are classified.
 - **Multi-language Documentation** — English, Chinese, Japanese, Korean, Spanish, Portuguese
 - **CI/CD** — GitHub Actions for testing (Python 3.10-3.13), linting, build verification, automated PyPI publishing
 
+[2.0.0]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.1.0...v1.2.0

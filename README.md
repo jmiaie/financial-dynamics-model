@@ -8,7 +8,7 @@
 [![Python](https://img.shields.io/pypi/pyversions/financial-dynamics?style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![CI](https://img.shields.io/github/actions/workflow/status/jmiaie/financial-dynamics-model/ci.yml?style=flat-square&label=CI)](https://github.com/jmiaie/financial-dynamics-model/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d7377.svg?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-352%20passed-0d7377?style=flat-square)](#testing)
+[![Tests](https://img.shields.io/badge/tests-360%20passed-0d7377?style=flat-square)](#testing)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![Coverage](https://img.shields.io/badge/coverage-95%25-0d7377?style=flat-square)](#testing)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
@@ -24,8 +24,8 @@
 
 <table>
 <tr>
-<td align="center"><strong>80.6%</strong><br><sub>In-sample accuracy<br>(synthetic data)</sub></td>
-<td align="center"><strong>352</strong><br><sub>Unit Tests</sub></td>
+<td align="center"><strong>9 assets</strong><br><sub>Out-of-sample<br>validation</sub></td>
+<td align="center"><strong>360</strong><br><sub>Unit Tests</sub></td>
 <td align="center"><strong>5</strong><br><sub>Pipeline Phases</sub></td>
 <td align="center"><strong>4</strong><br><sub>Market Regimes</sub></td>
 <td align="center"><strong>12</strong><br><sub>3D Viz Layers</sub></td>
@@ -43,7 +43,7 @@
 | | |
 |---|---|
 | Public library | [jmiaie/financial-dynamics-model](https://github.com/jmiaie/financial-dynamics-model) — installable package `financial-dynamics`, client-facing repo, Streamlit Cloud app |
-| This repo | Same package lineage, used for private dashboard iteration. Package version here is **1.3.0**. Public `main` is **1.1.0** and also holds a historical-regime research pack that is **not** in this tree |
+| This repo | Same package lineage, used for private dashboard iteration. Package version here is **2.0.0**. Public `main` is **1.1.0** and also holds a historical-regime research pack that is **not** in this tree |
 | Streamlit surface | This checkout adds regime-duration and signal-timeline charts on top of the shared dashboard. Those modules are not on public `main` yet |
 | How to run a demo | [docs/DEMO.md](docs/DEMO.md) |
 | What could move public later | [docs/PUBLIC-EXPORT.md](docs/PUBLIC-EXPORT.md) |
@@ -56,14 +56,14 @@ This section does not add performance, accuracy, or backtest claims. Figures alr
 
 ## Validation Status
 
-Read this before relying on the output.
+Read this before relying on the output. Full method and tables: [docs/VALIDATION.md](docs/VALIDATION.md). Plan: [docs/ROADMAP.md](docs/ROADMAP.md).
 
-- **The 80.6% figure is in-sample.** It is the accuracy on one 240-bar synthetic series after fitting centroids to that same series' labels. It is not a forecast of real-market performance.
-- **Out of sample it does not hold up yet.** The same calibrated configuration scores about 58% on fresh synthetic series of the same shape and about 36% on four-cycle series; a volatility-quartile baseline scores about 59% on both. With the default configuration the pipeline averages about 55%.
-- **The final regime label is noisy.** `risk_adjusted_regime` changes roughly ten times more often than the true regime in synthetic tests, because the risk overlays re-derive the label from per-bar probabilities. `stabilized_regime` is the smooth series.
-- **On real market data the labels are informative but not an edge.** Tested out of sample on nine assets from 2013 onward, the default configuration explains about 5% of next-month volatility; a trailing-volatility quartile explains 27%. Calibrating to each asset's own history raises the pipeline to 15–18% and makes its Risk-Off state as good a drawdown warning as the volatility quartile (about 1.7 times the base rate). No model tested, baselines included, beat buy-and-hold on risk-adjusted return. Full method and tables: [docs/VALIDATION.md](docs/VALIDATION.md).
+- **What it is good for.** Tested out of sample on nine assets from 2013 onward, the Risk-Off label flags upcoming 5% drawdowns about 1.7 times as often as chance, level with a trailing-volatility quartile, and changes under 8 times a year against the quartile's 23.
+- **What it is not.** It is not a trading signal: no model tested, baselines included, beat buy-and-hold on risk-adjusted return. A trailing-volatility quartile still explains more of next-month volatility (27% against 15%).
+- **The four regime names are not all reliable.** On real data Risk-Off behaves as named; Volatile Trend and Chop do not separate from Calm Trend in the way their names suggest. Read the output as "Risk-Off or not".
+- **The synthetic benchmark no longer applies to the defaults.** The 2.0 defaults are fitted to real data and score at chance on the labelled synthetic series. Earlier releases quoted 80.6% on that series; it was an in-sample figure and has been retired.
 
-For real data, calibrate before use:
+Per-asset calibration is optional and adds about one point:
 
 ```python
 from financial_dynamics import FinancialDynamicsPipeline, calibrate_unsupervised
@@ -72,7 +72,7 @@ config = calibrate_unsupervised(training_df)        # no labels needed
 results = FinancialDynamicsPipeline(config).run(df)
 ```
 
-Reproduce the synthetic numbers with `python scripts/run_benchmark.py` and `python scripts/run_calibration.py`, and the real-data numbers with `python scripts/run_real_data_validation.py`.
+Reproduce the real-data numbers with `python scripts/run_real_data_validation.py`.
 
 > **Not investment advice.** This is research software. Regime labels, forecasts and signals are model output, provided as is, with no warranty of accuracy. Do not use them as the sole basis for any trading or investment decision.
 
@@ -340,7 +340,7 @@ risk:
 
 ## Testing
 
-**352 tests** across **23 test files** — 95% coverage (90% minimum enforced in CI).
+**360 tests** across **23 test files** — 95% coverage (90% minimum enforced in CI).
 
 ```bash
 make test            # run full suite
