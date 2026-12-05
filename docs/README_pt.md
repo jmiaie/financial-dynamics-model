@@ -10,7 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d7377.svg?style=flat-square)](LICENSE)
 [![Tests](https://img.shields.io/badge/tests-360%20passed-0d7377?style=flat-square)](#testes)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
-[![Coverage](https://img.shields.io/badge/coverage-98%25-0d7377?style=flat-square)](#testes)
+[![Coverage](https://img.shields.io/badge/coverage-95%25-0d7377?style=flat-square)](#testes)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
 [![Streamlit](https://img.shields.io/badge/demo-live-0d7377?style=flat-square&logo=streamlit)](https://financial-dynamics-model.streamlit.app)
 
@@ -20,11 +20,13 @@
 
 [English](../README.md) &nbsp;|&nbsp; [中文](README_zh.md) &nbsp;|&nbsp; [日本語](README_ja.md) &nbsp;|&nbsp; [한국어](README_ko.md) &nbsp;|&nbsp; [Español](README_es.md) &nbsp;|&nbsp; **[Portugues](README_pt.md)**
 
+<sub>As traduções podem estar desatualizadas; o README em inglês é a referência.</sub>
+
 ---
 
 <table>
 <tr>
-<td align="center"><strong>80.6%</strong><br><sub>Acuracia</sub></td>
+<td align="center"><strong>9 ativos</strong><br><sub>Validação fora da amostra</sub></td>
 <td align="center"><strong>360</strong><br><sub>Testes</sub></td>
 <td align="center"><strong>5</strong><br><sub>Fases do Pipeline</sub></td>
 <td align="center"><strong>4</strong><br><sub>Regimes de Mercado</sub></td>
@@ -33,6 +35,30 @@
 </table>
 
 </div>
+
+---
+
+## Status da validação
+
+Leia antes de confiar no resultado. Método completo e tabelas: [VALIDATION.md](VALIDATION.md). Roteiro: [ROADMAP.md](ROADMAP.md).
+
+- **Para que serve.** Testado fora da amostra em nove ativos desde 2013, o rótulo Risk-Off antecipa quedas de mais de 5% cerca de 1,7 vez mais do que o acaso, no mesmo nível de um quartil de volatilidade histórica, e muda menos de 8 vezes por ano (o quartil, 23).
+- **Para que não serve.** Não é um sinal de negociação: nenhum modelo testado, incluindo as referências, superou comprar e manter em retorno ajustado ao risco. O quartil de volatilidade histórica ainda explica mais da volatilidade do mês seguinte (27% contra 15%).
+- **Os quatro nomes de regime não são todos confiáveis.** Com dados reais, Risk-Off se comporta como o nome indica; Volatile Trend e Chop não se separam de Calm Trend como os nomes sugerem. Leia o resultado como "Risk-Off ou não".
+- **A referência sintética não se aplica mais aos valores padrão.** Os padrões da 2.0 foram ajustados com dados reais e têm desempenho de acaso na série sintética rotulada. Versões anteriores citavam 80,6% nessa série; era um número dentro da amostra e foi retirado.
+
+A calibração por ativo é opcional e acrescenta cerca de um ponto:
+
+```python
+from financial_dynamics import FinancialDynamicsPipeline, calibrate_unsupervised
+
+config = calibrate_unsupervised(training_df)        # não precisa de rótulos
+results = FinancialDynamicsPipeline(config).run(df)
+```
+
+Reproduza os resultados com dados reais com `python scripts/run_real_data_validation.py`.
+
+> **Não é aconselhamento de investimento.** É um software de pesquisa. Rótulos de regime, previsões e sinais são saídas do modelo, fornecidas como estão e sem garantia de exatidão. Não os use como única base de nenhuma decisão de negociação ou investimento.
 
 ---
 
@@ -268,6 +294,7 @@ features:
   trend_window: 14             # Janela de regressao linear
   drawdown_window: 60          # Janela de pico movel
   normalization_method: zscore # zscore | minmax
+  normalization_window: null   # Janela de normalização: null = todo o histórico, ou as últimas N barras
 
 regimes:
   temperature: 1.0             # Temperatura softmax (menor = mais nitido)
@@ -284,6 +311,7 @@ stabilization:
 risk:
   riskoff_confirmation_count: 3  # Estressores necessarios para Risk-Off
   overextension_decay: 0.02      # Taxa de fadiga de regime
+  label_mode: held               # held | overlay (comportamento anterior à 2.0)
 ```
 
 ---

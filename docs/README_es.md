@@ -10,7 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d7377.svg?style=flat-square)](../LICENSE)
 [![Tests](https://img.shields.io/badge/tests-360%20passed-0d7377?style=flat-square)](#pruebas)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
-[![Coverage](https://img.shields.io/badge/coverage-98%25-0d7377?style=flat-square)](#pruebas)
+[![Coverage](https://img.shields.io/badge/coverage-95%25-0d7377?style=flat-square)](#pruebas)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
 [![Streamlit](https://img.shields.io/badge/demo-live-0d7377?style=flat-square&logo=streamlit)](https://financial-dynamics-model.streamlit.app)
 
@@ -20,11 +20,13 @@
 
 [English](../README.md) &nbsp;|&nbsp; [中文](README_zh.md) &nbsp;|&nbsp; [日本語](README_ja.md) &nbsp;|&nbsp; [한국어](README_ko.md) &nbsp;|&nbsp; **[Español](README_es.md)** &nbsp;|&nbsp; [Português](README_pt.md)
 
+<sub>Las traducciones pueden estar desactualizadas; el README en inglés es el de referencia.</sub>
+
 ---
 
 <table>
 <tr>
-<td align="center"><strong>80.6%</strong><br><sub>Precisión</sub></td>
+<td align="center"><strong>9 activos</strong><br><sub>Validación fuera de muestra</sub></td>
 <td align="center"><strong>360</strong><br><sub>Pruebas</sub></td>
 <td align="center"><strong>5</strong><br><sub>Fases del Pipeline</sub></td>
 <td align="center"><strong>4</strong><br><sub>Regímenes de Mercado</sub></td>
@@ -33,6 +35,30 @@
 </table>
 
 </div>
+
+---
+
+## Estado de la validación
+
+Léase antes de confiar en el resultado. Método completo y tablas: [VALIDATION.md](VALIDATION.md). Hoja de ruta: [ROADMAP.md](ROADMAP.md).
+
+- **Para qué sirve.** Probada fuera de muestra en nueve activos desde 2013, la etiqueta Risk-Off anticipa caídas de más del 5% unas 1,7 veces más a menudo que el azar, al nivel de un cuartil de volatilidad histórica, y cambia menos de 8 veces al año (el cuartil, 23).
+- **Para qué no sirve.** No es una señal de trading: ningún modelo probado, incluidas las referencias, superó a comprar y mantener en rentabilidad ajustada por riesgo. El cuartil de volatilidad histórica sigue explicando más de la volatilidad del mes siguiente (27% frente a 15%).
+- **Los cuatro nombres de régimen no son todos fiables.** Con datos reales, Risk-Off se comporta como indica su nombre; Volatile Trend y Chop no se separan de Calm Trend como sugieren sus nombres. Lea el resultado como «Risk-Off o no».
+- **La referencia sintética ya no aplica a los valores por defecto.** Los valores por defecto de la 2.0 se ajustaron con datos reales y obtienen un acierto de azar en la serie sintética etiquetada. Las versiones anteriores citaban un 80,6% en esa serie; era una cifra dentro de muestra y se ha retirado.
+
+La calibración por activo es opcional y aporta aproximadamente un punto:
+
+```python
+from financial_dynamics import FinancialDynamicsPipeline, calibrate_unsupervised
+
+config = calibrate_unsupervised(training_df)        # no requiere etiquetas
+results = FinancialDynamicsPipeline(config).run(df)
+```
+
+Reproduzca los resultados con datos reales con `python scripts/run_real_data_validation.py`.
+
+> **No es asesoramiento de inversión.** Es software de investigación. Las etiquetas de régimen, previsiones y señales son salidas del modelo, se ofrecen tal cual y sin garantía de exactitud. No las utilice como única base de ninguna decisión de trading o inversión.
 
 ---
 
@@ -270,6 +296,7 @@ features:
   trend_window: 14             # Ventana de regresión lineal
   drawdown_window: 60          # Ventana de pico móvil
   normalization_method: zscore # zscore | minmax
+  normalization_window: null   # Ventana de normalización: null = todo el historial, o las últimas N barras
 
 regimes:
   temperature: 1.0             # Temperatura softmax (menor = más definido)
@@ -286,6 +313,7 @@ stabilization:
 risk:
   riskoff_confirmation_count: 3  # Estresores necesarios para Risk-Off
   overextension_decay: 0.02      # Tasa de fatiga de régimen
+  label_mode: held               # held | overlay (comportamiento previo a 2.0)
 ```
 
 ---
