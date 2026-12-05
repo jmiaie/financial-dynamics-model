@@ -104,6 +104,8 @@ results = FinancialDynamicsPipeline(config).run(df)
 
 Reproduce the real-data numbers with `python scripts/run_real_data_validation.py` (and `python scripts/run_regime_profile.py`).
 
+**Re-registered.** The Risk-Off drawdown result above was found on the assets that were used to choose the 2.0 defaults. It is therefore being re-tested on 20 assets that were not, under a protocol frozen before any of their prices were opened ([`research/validation_v2/PROTOCOL.md`](research/validation_v2/PROTOCOL.md)), and prospectively on a weekly timestamped ledger ([`research/forecast_ledger_v2/PROTOCOL.md`](research/forecast_ledger_v2/PROTOCOL.md)). Until those report, treat the 1.7× figure as development-sample.
+
 ---
 
 ## Research Validation

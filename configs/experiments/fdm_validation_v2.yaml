@@ -1,0 +1,125 @@
+# FDM 2.0 validation on unseen assets -- FROZEN BEFORE ANY RESULT WAS COMPUTED
+# Design: research/validation_v2/PROTOCOL.md. The commit that adds this file is the design freeze.
+# Any later change is a dated amendment in the protocol, never an edit to this file's values.
+
+experiment_id: fdm_validation_v2
+status: frozen-before-results
+package_version: 2.0.0
+protocol: research/validation_v2/PROTOCOL.md
+universe:
+  assets:
+    equity_sectors:
+    - XLB
+    - XLE
+    - XLF
+    - XLI
+    - XLK
+    - XLP
+    - XLU
+    - XLV
+    - XLY
+    equity_other:
+    - DIA
+    - MDY
+    - EWJ
+    - EWG
+    - EWZ
+    rates_credit_real_assets:
+    - LQD
+    - IEF
+    - TIP
+    - VNQ
+    commodities:
+    - SLV
+    - DBC
+  excluded_from_universe: 'SPY QQQ IWM EFA EEM TLT GLD HYG BTC-USD (development assets: used to choose
+    the 2.0 defaults)'
+  substitution: 'none: an asset that cannot be fetched or has fewer than 504 bars before the window is
+    reported as excluded'
+data:
+  source: Yahoo Finance via scripts/acquire_yf_fd_etfs_daily.py (auto_adjust=True, interval 1d)
+  start: '2004-01-01'
+  end: acquisition date + 1 day, exclusive; recorded in the results
+  dataset_id: yf_validation_v2_unseen_v1
+window:
+  confirmatory_start: '2019-08-06'
+  reason: later than every day used to fit the 2.0 default centroids (the latest training window,
+    BTC-USD's, ends before 2019-08-05)
+  minimum_bars_before_window: 504
+  sensitivity_start: '2022-01-01'
+outcome:
+  horizon_sessions: 21
+  drawdown_threshold: 0.05
+  sensitivity_thresholds:
+  - 0.03
+  - 0.08
+inference:
+  bootstrap: moving blocks of dates, resampled jointly across assets
+  block_sessions: 63
+  n_boot: 5000
+  seed: 0
+  interval: 95% percentile, two-sided
+  min_days_per_group: 20
+model:
+  pipeline_config:
+    features:
+      volatility_span: 20
+      trend_window: 14
+      drawdown_window: 60
+      correlation_window: 20
+      shock_threshold: 2.0
+      normalization_method: zscore
+      normalization_window: null
+      feature_weights:
+      - 1.0
+      - 1.0
+      - 1.0
+      - 1.0
+      - 1.0
+      reference_symbols: []
+    regimes:
+      temperature: 1.0
+      centroids:
+        CALM_TREND:
+        - 0.41
+        - 0.44
+        - 0.41
+        - 0.41
+        - 0.36
+        VOLATILE_TREND:
+        - 0.41
+        - 0.44
+        - 0.38
+        - 0.8
+        - 0.39
+        CHOP:
+        - 0.46
+        - 0.43
+        - 0.42
+        - 0.44
+        - 0.74
+        RISK_OFF:
+        - 0.81
+        - 0.66
+        - 0.76
+        - 0.47
+        - 0.5
+    transitions:
+      prior_strength: 10.0
+      learning_rate: 0.05
+    stabilization:
+      hysteresis_threshold: 0.15
+      min_persistence_bars: 5
+      majority_vote_window: 10
+    risk:
+      drawdown_threshold: 0.5
+      correlation_stress_threshold: 0.6
+      shock_threshold: 0.7
+      riskoff_confirmation_count: 3
+      overextension_window: 50
+      overextension_decay: 0.02
+      chop_penalty_window: 30
+      chop_penalty_factor: 0.1
+      label_mode: held
+      riskoff_entry_probability: 0.2
+      riskoff_release_bars: 5

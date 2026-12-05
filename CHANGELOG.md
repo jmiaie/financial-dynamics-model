@@ -51,6 +51,7 @@ State files saved by 1.x resume in `overlay` mode with their saved configuration
 - **Regime detection quickstart notebook** — `notebooks/regime_detection_quickstart.ipynb` runs the public API on synthetic OHLCV (no network); labels recovery as synthetic-only pedagogy, not historical performance.
 - **README honesty / citeability notes** — explicit no-investment-advice disclaimer; notebook quickstart link; public/private sibling framing for the richer Streamlit exploration work without private paths.
 - **Streamlit quick-start path fix** — local run instructions use this repository (removed stale private checkout path).
+- **Re-registration of the validation.** `research/validation_v2/` (frozen protocol, config `configs/experiments/fdm_validation_v2.yaml`, analysis code, tests): a confirmatory test of the Risk-Off drawdown warning on 20 ETFs not used to build the 2.0 defaults. `research/forecast_ledger_v2/` (series `fdm-risk-v2`): the same test prospectively, weekly, OpenTimestamps-stamped, scored once on 2027-12-31. Workflow `forecast-ledger-v2.yml`.
 - `PipelineConfig.legacy_v1()`: the 1.x defaults, used by the frozen historical study and the forecast ledger so their results do not move.
 - `risk.label_mode`, `risk.riskoff_entry_probability`, `risk.riskoff_release_bars`.
 - `risk_status(results)`, `risk_off_spans(results)` and `RiskStatus`: the two-state (Risk-Off or not) view of the output, with how long the current state has lasted.
@@ -120,8 +121,9 @@ Audit release. No change to how regimes are classified.
 - CLI version test uses dynamic `__version__` instead of hardcoded string
 - Visualization `__init__.py` exports all chart builders
 
-> **Versions 1.2.0, 1.2.1 and 1.3.0** below were internal development versions on the private
-> dashboard repository. They were never tagged or published, and their changes ship in 2.0.0.
+> **Versions 1.2.0, 1.2.1 and 1.3.0** below were internal releases made on the private dashboard
+> repository. They were not published to PyPI, which carries 1.0.0 only, and no git tags for them
+> exist in either repository. Their changes ship in 2.0.0.
 
 
 ## [1.1.0] - 2026-05-20

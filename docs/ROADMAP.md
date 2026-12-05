@@ -52,6 +52,9 @@ Goal: match or beat a trailing-volatility quartile on the scoreboard. If Sprint 
 
 ### Sprint 2.3 — Statistical rigour
 
+- [x] Re-register the validation on the 2.0 defaults: frozen protocol on 20 unseen assets (`research/validation_v2/`) and a prospective weekly ledger (`research/forecast_ledger_v2/`)
+- [ ] Report the unseen-asset result (`research/validation_v2/REPORT.md`)
+- [ ] Prospective scoring on 2027-12-31
 - [ ] Walk-forward splits instead of one split per asset
 - [ ] Block-bootstrap confidence intervals on every scoreboard metric
 - [ ] Wider universe (sector ETFs, FX, rates) to reduce the correlation between test assets
@@ -105,7 +108,6 @@ Goal: find out whether anyone will pay, before building more.
 | Decision | Context | Owner |
 |---|---|---|
 | ❓ Merge Volatile Trend and Chop inside the library | The validation shows they do not separate on real data. Merging changes the `Regime` enum, the transition matrix and the charts, so it is a breaking change | Maintainers |
-| ❓ Re-register the study on the 2.0 defaults | The pre-registered study and the forecast ledger run on `PipelineConfig.legacy_v1()` and are unchanged. A study of the 2.0 defaults would need a new pre-registration | Maintainers |
 
 ## Log
 
