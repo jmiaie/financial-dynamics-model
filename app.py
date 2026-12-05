@@ -247,6 +247,27 @@ def get_pipeline():
     return FinancialDynamicsPipeline(config)
 
 
+def _shaded_span(x0, x1, color: str, opacity: float) -> dict:
+    """A background band across the full plot height.
+
+    Shapes are passed to the layout in one list: calling ``add_vrect`` once per
+    band is quadratic in the number of bands and took ~10 minutes at five years.
+    """
+    return {
+        "type": "rect",
+        "xref": "x",
+        "yref": "paper",
+        "x0": x0,
+        "x1": x1,
+        "y0": 0,
+        "y1": 1,
+        "fillcolor": color,
+        "opacity": opacity,
+        "layer": "below",
+        "line": {"width": 0},
+    }
+
+
 def plot_price_with_regimes(df: pd.DataFrame, results: pd.DataFrame):
     """Interactive price chart with regime background bands."""
     fig = go.Figure()
@@ -262,29 +283,25 @@ def plot_price_with_regimes(df: pd.DataFrame, results: pd.DataFrame):
         )
     )
 
-    # Add regime background bands
-    regime_col = results["risk_adjusted_regime"]
-    valid = regime_col.dropna()
-
-    if len(valid) > 0:
-        y_min, y_max = df["close"].min() * 0.95, df["close"].max() * 1.05
-        for i in range(len(valid) - 1):
-            try:
-                regime = Regime[valid.iloc[i]]
-                color = REGIME_COLORS_PLOTLY[regime]
-                fig.add_vrect(
-                    x0=valid.index[i],
-                    x1=valid.index[i + 1],
-                    fillcolor=color,
-                    opacity=0.15,
-                    layer="below",
-                    line_width=0,
+    # Add regime background bands, merging consecutive bars of the same regime
+    valid = results["risk_adjusted_regime"].dropna()
+    shapes: list[dict] = []
+    start = 0
+    for i in range(1, len(valid) + 1):
+        if i < len(valid) and valid.iloc[i] == valid.iloc[start]:
+            continue
+        name = valid.iloc[start]
+        if name in Regime.__members__:
+            end_label = valid.index[i] if i < len(valid) else valid.index[-1]
+            shapes.append(
+                _shaded_span(
+                    valid.index[start], end_label, REGIME_COLORS_PLOTLY[Regime[name]], 0.15
                 )
-            except KeyError:
-                warnings.warn(
-                    f"Unknown regime '{valid.iloc[i]}' at index {valid.index[i]}",
-                    stacklevel=2,
-                )
+            )
+        else:
+            warnings.warn(f"Unknown regime '{name}' at index {valid.index[start]}", stacklevel=2)
+        start = i
+    fig.update_layout(shapes=shapes)
 
     fig.update_layout(
         title="Market Price with Regime Classification",
@@ -314,15 +331,12 @@ def plot_price_with_risk(df: pd.DataFrame, results: pd.DataFrame):
             hovertemplate="<b>%{x|%Y-%m-%d}</b><br>Price: $%{y:.2f}<extra></extra>",
         )
     )
-    for start, end in risk_off_spans(results):
-        fig.add_vrect(
-            x0=start,
-            x1=end,
-            fillcolor=COLOR_SCHEME["riskoff"],
-            opacity=0.25,
-            layer="below",
-            line_width=0,
-        )
+    fig.update_layout(
+        shapes=[
+            _shaded_span(start, end, COLOR_SCHEME["riskoff"], 0.25)
+            for start, end in risk_off_spans(results)
+        ]
+    )
     # Legend entry for the shaded periods
     fig.add_trace(
         go.Scatter(

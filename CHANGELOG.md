@@ -49,10 +49,11 @@ State files saved by 1.x resume in `overlay` mode with their saved configuration
 - Dashboard leads with a Risk Status card and a price chart shading only Risk-Off periods. The four-regime charts, forecast and 3D view move into an expander marked experimental, because only Risk-Off is supported by the validation.
 - Validation script: `--references` for cross-asset features.
 - `docs/ROADMAP.md`: tracked sprint and phase plan with a scoreboard.
-- Test count: 352 → 373, 95% coverage.
+- Test count: 352 → 377, 95% coverage.
 
 ### Fixed
 
+- The dashboard's price chart added one shape per bar, which is quadratic in Plotly: about ten minutes at five years of daily data. Consecutive bars of the same regime are now merged into spans (0.1 seconds).
 - Per-asset validation results were excluded from the repository by a `*.csv` ignore rule, so the links in the 1.3.0 report were dead.
 
 ## [1.3.0] - 2026-12-05
