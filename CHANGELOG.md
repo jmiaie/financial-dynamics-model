@@ -20,6 +20,8 @@ New defaults, chosen on out-of-sample real-data results (`docs/VALIDATION.md`). 
 - README regime tables (English and translations) replaced: the old tables listed trading actions and 1.x feature signatures that do not match real-data behaviour.
 - Dashboard requires `streamlit>=1.52` (replaces the deprecated `use_container_width`).
 
+- **License is Apache-2.0** (was MIT), matching the public repository. Releases up to and including 1.1.0 remain MIT. `NOTICE` added.
+
 ### Migrating
 
 To keep 1.x output, set:

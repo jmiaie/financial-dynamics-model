@@ -97,3 +97,15 @@ class TestFromYaml:
         assert config.features.volatility_span == 50
         assert config.transitions.learning_rate == 0.1
         assert config.risk.riskoff_confirmation_count == 5
+
+
+def test_default_yaml_matches_dataclass_defaults():
+    """The validation reports run on config/default.yaml; library users get the dataclass
+    defaults. They must stay identical or the published numbers stop applying."""
+    from dataclasses import asdict
+    from pathlib import Path
+
+    from financial_dynamics.config import PipelineConfig
+
+    path = Path(__file__).parent.parent / "config" / "default.yaml"
+    assert asdict(PipelineConfig.from_yaml(path)) == asdict(PipelineConfig())
