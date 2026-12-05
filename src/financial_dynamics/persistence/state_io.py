@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
+from collections import deque
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +13,9 @@ import numpy as np
 
 from financial_dynamics.config import PipelineConfig
 from financial_dynamics.pipeline import FinancialDynamicsPipeline
-from financial_dynamics.types import Regime
+from financial_dynamics.types import Regime, RegimeProbabilities
+
+STATE_VERSION = 2
 
 
 def save_state(pipeline: FinancialDynamicsPipeline, path: str | Path) -> None:
@@ -22,8 +27,21 @@ def save_state(pipeline: FinancialDynamicsPipeline, path: str | Path) -> None:
     state = _extract_state(pipeline)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w") as f:
-        json.dump(state, f, indent=2)
+    temp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as f:
+            temp_path = Path(f.name)
+            json.dump(state, f, indent=2)
+        os.replace(temp_path, path)
+    finally:
+        if temp_path is not None and temp_path.exists():
+            temp_path.unlink()
 
 
 def load_state(path: str | Path) -> FinancialDynamicsPipeline:
@@ -36,8 +54,20 @@ def load_state(path: str | Path) -> FinancialDynamicsPipeline:
     with open(path) as f:
         state = json.load(f)
 
+    version = state.get("version")
+    if version not in (1, STATE_VERSION):
+        raise ValueError(
+            f"Unsupported pipeline state version {version!r} in {path} "
+            f"(this release reads versions 1 and {STATE_VERSION})"
+        )
+
     config = PipelineConfig()
     _restore_config(config, state.get("config", {}))
+
+    # Files written before 2.0 carry no label mode; they were produced by the
+    # overlay behaviour, so resume them the same way rather than on the new default.
+    if "label_mode" not in state.get("config", {}).get("risk", {}):
+        config.risk.label_mode = "overlay"
 
     pipeline = FinancialDynamicsPipeline(config)
     _restore_state(pipeline, state)
@@ -52,12 +82,25 @@ def _extract_state(pipeline: FinancialDynamicsPipeline) -> dict[str, Any]:
     re = pipeline._risk_engine
 
     return {
-        "version": 1,
+        "version": STATE_VERSION,
         "bar_count": pipeline._bar_count,
+        "current_probabilities": (
+            pipeline._current_probabilities.probs.tolist()
+            if pipeline._current_probabilities is not None
+            else None
+        ),
         "config": _extract_config(pipeline.config),
         "feature_engine": {
             "close_buffer": list(fe._close_buffer),
+            "ref_buffers": {key: list(buf) for key, buf in fe._ref_buffers.items()},
             "normalizer_history": [arr.tolist() for arr in fe.normalizer._history],
+            "normalizer_stats": {
+                "count": fe.normalizer._count,
+                "sum": fe.normalizer._sum.tolist(),
+                "sumsq": fe.normalizer._sumsq.tolist(),
+                "min": fe.normalizer._min.tolist(),
+                "max": fe.normalizer._max.tolist(),
+            },
         },
         "transition_engine": {
             "counts": te.counts.tolist(),
@@ -84,6 +127,8 @@ def _extract_state(pipeline: FinancialDynamicsPipeline) -> dict[str, Any]:
         "risk_engine": {
             "overextension_history": [r.value for r in re._overextension._history],
             "chop_history": [r.value for r in re._chop_suppressor._history],
+            "riskoff_held": re._riskoff_held,
+            "quiet_bars": re._quiet_bars,
         },
     }
 
@@ -96,7 +141,18 @@ def _restore_state(pipeline: FinancialDynamicsPipeline, state: dict[str, Any]) -
     fe_state = state["feature_engine"]
     fe._close_buffer.clear()
     fe._close_buffer.extend(fe_state["close_buffer"])
+    fe._ref_buffers = {
+        key: deque(values, maxlen=fe._buffer_capacity())
+        for key, values in fe_state.get("ref_buffers", {}).items()
+    }
     fe.normalizer._history = [np.array(arr) for arr in fe_state["normalizer_history"]]
+    stats = fe_state.get("normalizer_stats")
+    if stats is not None:
+        fe.normalizer._count = int(stats["count"])
+        fe.normalizer._sum = np.array(stats["sum"], dtype=float)
+        fe.normalizer._sumsq = np.array(stats["sumsq"], dtype=float)
+        fe.normalizer._min = np.array(stats["min"], dtype=float)
+        fe.normalizer._max = np.array(stats["max"], dtype=float)
 
     te = pipeline._transition_engine
     te_state = state["transition_engine"]
@@ -104,6 +160,12 @@ def _restore_state(pipeline: FinancialDynamicsPipeline, state: dict[str, Any]) -
     te._transition_matrix = np.array(te_state["transition_matrix"])
     te._prev_regime = (
         Regime(te_state["prev_regime"]) if te_state["prev_regime"] is not None else None
+    )
+    current_probabilities = state.get("current_probabilities")
+    pipeline._current_probabilities = (
+        RegimeProbabilities(probs=np.array(current_probabilities))
+        if current_probabilities is not None
+        else None
     )
 
     se = pipeline._stabilization_engine
@@ -127,6 +189,8 @@ def _restore_state(pipeline: FinancialDynamicsPipeline, state: dict[str, Any]) -
     re._overextension._history = [Regime(r) for r in re_state["overextension_history"]]
     re._chop_suppressor._history.clear()
     re._chop_suppressor._history.extend(Regime(r) for r in re_state["chop_history"])
+    re._riskoff_held = bool(re_state.get("riskoff_held", False))
+    re._quiet_bars = int(re_state.get("quiet_bars", 0))
 
 
 def _extract_config(config: PipelineConfig) -> dict[str, Any]:
@@ -141,6 +205,7 @@ def _extract_config(config: PipelineConfig) -> dict[str, Any]:
             "normalization_method": config.features.normalization_method,
             "normalization_window": config.features.normalization_window,
             "feature_weights": config.features.feature_weights,
+            "reference_symbols": config.features.reference_symbols,
         },
         "regimes": {
             "temperature": config.regimes.temperature,
@@ -164,6 +229,9 @@ def _extract_config(config: PipelineConfig) -> dict[str, Any]:
             "overextension_decay": config.risk.overextension_decay,
             "chop_penalty_window": config.risk.chop_penalty_window,
             "chop_penalty_factor": config.risk.chop_penalty_factor,
+            "label_mode": config.risk.label_mode,
+            "riskoff_entry_probability": config.risk.riskoff_entry_probability,
+            "riskoff_release_bars": config.risk.riskoff_release_bars,
         },
     }
 

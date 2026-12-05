@@ -20,6 +20,39 @@ from financial_dynamics.phase0_features.normalizer import FeatureNormalizer
 from financial_dynamics.types import BarState, FeatureVector
 
 
+def _align_price_history(values: list[float], length: int) -> pd.Series:
+    """Right-align a price buffer onto ``length`` bars.
+
+    A reference that starts late is shorter than the close buffer. Both are
+    then wrapped in a Series with a fresh RangeIndex, which pairs the oldest
+    reference prices with the oldest closes and leaves the current bar without
+    a reference return. Correlation stress at that bar is NaN, so the engine
+    drops every bar until the shorter buffer catches up.
+    """
+    if len(values) < length:
+        values = [float("nan")] * (length - len(values)) + values
+    elif len(values) > length:
+        values = values[-length:]
+    return pd.Series(values, dtype=float)
+
+
+def _usable_price(value: object) -> float | None:
+    """Return a non-zero finite price, or None when the print is unusable.
+
+    Non-finite closes are rejected so they cannot sit in a trend window. A zero
+    close is finite, but the next ``pct_change`` divides by it and yields ±Inf.
+    Rolling kurtosis of that Inf is NaN, and the engine then drops every bar
+    whose correlation window still contains the bad return.
+    """
+    try:
+        price = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    if not np.isfinite(price) or price == 0.0:
+        return None
+    return price
+
+
 class FeatureEngine:
     """Phase 0: Transforms raw OHLCV bars into normalized 5D feature vectors.
 
@@ -31,7 +64,7 @@ class FeatureEngine:
     def __init__(self, config: FeatureConfig | None = None):
         self.config = config or FeatureConfig()
         self.normalizer = FeatureNormalizer(self.config)
-        self._close_buffer: deque[float] = deque(maxlen=self._max_window + 10)
+        self._close_buffer: deque[float] = deque(maxlen=self._buffer_capacity())
         self._ref_buffers: dict[str, deque[float]] = {}
 
     @property
@@ -46,6 +79,26 @@ class FeatureEngine:
     @property
     def warmup_bars(self) -> int:
         return self._max_window + 1
+
+    def _buffer_capacity(self) -> int:
+        """Bars retained for incremental indicators.
+
+        Kept above the longest lookback so a later config change can still
+        fill ``warmup_bars`` instead of stalling forever at the old maxlen.
+        """
+        return self._max_window + 10
+
+    def _resize_buffer(self, buf: deque[float]) -> deque[float]:
+        required = self._buffer_capacity()
+        if buf.maxlen == required:
+            return buf
+        return deque(buf, maxlen=required)
+
+    def _ensure_buffer_capacity(self) -> None:
+        """Grow or shrink price buffers to match the current feature windows."""
+        self._close_buffer = self._resize_buffer(self._close_buffer)
+        for key in list(self._ref_buffers):
+            self._ref_buffers[key] = self._resize_buffer(self._ref_buffers[key])
 
     def _compute_corr_stress(
         self,
@@ -119,28 +172,63 @@ class FeatureEngine:
             raise KeyError(
                 f"Bar is missing required key 'close'. Got keys: {sorted(bar_state.ohlcv.keys())}"
             )
-        close = bar_state.ohlcv["close"]
-        self._close_buffer.append(close)
+        self._ensure_buffer_capacity()
+        close_value = _usable_price(bar_state.ohlcv["close"])
+        # Leave the lookback unchanged when this print cannot be used. Trend
+        # regression rejects any window that contains a NaN, and a zero close
+        # makes the following return Inf, which clears regimes for the whole
+        # correlation window. Returning before the ref update keeps those
+        # buffers aligned with the closes that were actually kept.
+        if close_value is None:
+            bar_state.features = None
+            return bar_state
+        self._close_buffer.append(close_value)
 
         for key, value in bar_state.ohlcv.items():
             if key.startswith("ref_") and key.endswith("_close"):
-                if key not in self._ref_buffers:
-                    self._ref_buffers[key] = deque(maxlen=self._max_window + 10)
-                self._ref_buffers[key].append(value)
+                ref_price = _usable_price(value)
+                buf = self._ref_buffers.get(key)
+                if ref_price is None:
+                    # Carry the last good reference forward so this bar still
+                    # has one sample. Skipping the append would shift every
+                    # later cross-asset correlation by one bar; appending the
+                    # zero or NaN would wipe the next correlation window.
+                    if buf is None or len(buf) == 0:
+                        continue
+                    ref_price = buf[-1]
+                elif buf is None:
+                    buf = deque(maxlen=self._buffer_capacity())
+                    self._ref_buffers[key] = buf
+                buf.append(ref_price)
+
+        # A reference seen on earlier bars but absent from this one still needs
+        # a sample for this bar. Without it the buffer falls one bar behind the
+        # closes, and right-aligning it pairs every older reference price with
+        # the wrong close for as long as both buffers stay full.
+        for key, buf in self._ref_buffers.items():
+            if key not in bar_state.ohlcv and len(buf) > 0:
+                buf.append(buf[-1])
 
         if len(self._close_buffer) < self.warmup_bars:
             bar_state.features = None
             return bar_state
 
-        close_series = pd.Series(list(self._close_buffer))
+        close_values = list(self._close_buffer)
+        close_series = _align_price_history(close_values, len(close_values))
         returns = close_series.pct_change().dropna()
+        if returns.empty:
+            # All-NaN / non-finite closes leave no usable returns; iloc[-1]
+            # on empty indicator series would raise IndexError.
+            bar_state.features = None
+            return bar_state
 
         ref_returns: dict[str, pd.Series] | None = None
         if self._ref_buffers:
             ref_returns = {}
             for ref_key, buf in self._ref_buffers.items():
                 if len(buf) >= self.warmup_bars:
-                    ref_series = pd.Series(list(buf))
+                    # Pad to the close buffer so index i is the same bar.
+                    ref_series = _align_price_history(list(buf), len(close_values))
                     ref_returns[ref_key] = ref_series.pct_change().dropna()
             if not ref_returns:
                 ref_returns = None
@@ -159,7 +247,7 @@ class FeatureEngine:
             ]
         )
 
-        if np.isnan(raw).any():
+        if not np.isfinite(raw).all():
             bar_state.features = None
             return bar_state
 

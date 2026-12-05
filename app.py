@@ -18,11 +18,19 @@ import streamlit as st
 
 from financial_dynamics.config import PipelineConfig
 from financial_dynamics.data_loader import fetch_ohlcv
-from financial_dynamics.pipeline import FinancialDynamicsPipeline
+from financial_dynamics.pipeline import MIN_RELIABLE_BARS, FinancialDynamicsPipeline
+from financial_dynamics.risk_status import (
+    describe_risk_signal,
+    risk_off_spans,
+    risk_signals,
+    risk_status,
+)
 from financial_dynamics.signals.detector import SignalDetector, SignalType
 from financial_dynamics.types import REGIME_NAMES, Regime
 from financial_dynamics.visualization.phase_space_3d import build_phase_space_3d
+from financial_dynamics.visualization.regime_duration import build_regime_duration_chart_plotly
 from financial_dynamics.visualization.regime_vol_map import build_regime_vol_map_plotly
+from financial_dynamics.visualization.signal_timeline import build_signal_timeline_plotly
 
 # Color scheme: slate and teal
 COLOR_SCHEME = {
@@ -44,6 +52,39 @@ REGIME_COLORS_PLOTLY = {
     Regime.CHOP: COLOR_SCHEME["chop"],
     Regime.RISK_OFF: COLOR_SCHEME["riskoff"],
 }
+
+
+def _latest_regime_confidence(results: pd.DataFrame) -> tuple:
+    """Last classified regime and its posterior confidence.
+
+    Warmup-only frames and a trailing unclassified bar (NaN close) must not
+    crash the dashboard: pandas 3 can make ``iloc[-1]`` a truthy NaN, and
+    ``Regime[nan]`` then raises KeyError.
+    """
+    if "risk_adjusted_regime" not in results.columns or len(results) == 0:
+        return None, 0.0
+
+    valid = results["risk_adjusted_regime"].dropna()
+    if len(valid) == 0:
+        return None, 0.0
+
+    name = valid.iloc[-1]
+    if not isinstance(name, str):
+        return None, 0.0
+    try:
+        regime = Regime[name]
+    except KeyError:
+        return None, 0.0
+
+    prob_cols = [f"post_prob_{r.name}" for r in Regime]
+    if not all(col in results.columns for col in prob_cols):
+        return regime, 0.0
+
+    probs = pd.to_numeric(results.loc[valid.index[-1], prob_cols], errors="coerce")
+    arr = np.asarray(probs, dtype=float).reshape(-1)
+    if arr.size != len(Regime) or not np.isfinite(arr).all():
+        return regime, 0.0
+    return regime, float(arr[int(regime)])
 
 
 def setup_page():
@@ -194,11 +235,38 @@ def load_data(symbol: str, period: str, interval: str):
         return None, str(e)
 
 
-@st.cache_resource
 def get_pipeline():
-    """Get or create pipeline instance."""
+    """Return a new pipeline for this script run.
+
+    ``run`` resets and refits the instance, and the dashboard reads that same
+    instance's transition matrix and forecast after the run. A process-global
+    cache would share the mutable pipeline across Streamlit sessions, so one
+    user's ticker could overwrite another's matrix, forecast, and in-flight
+    regime labels.
+    """
     config = PipelineConfig.from_yaml("config/default.yaml")
     return FinancialDynamicsPipeline(config)
+
+
+def _shaded_span(x0, x1, color: str, opacity: float) -> dict:
+    """A background band across the full plot height.
+
+    Shapes are passed to the layout in one list: calling ``add_vrect`` once per
+    band is quadratic in the number of bands and took ~10 minutes at five years.
+    """
+    return {
+        "type": "rect",
+        "xref": "x",
+        "yref": "paper",
+        "x0": x0,
+        "x1": x1,
+        "y0": 0,
+        "y1": 1,
+        "fillcolor": color,
+        "opacity": opacity,
+        "layer": "below",
+        "line": {"width": 0},
+    }
 
 
 def plot_price_with_regimes(df: pd.DataFrame, results: pd.DataFrame):
@@ -216,28 +284,25 @@ def plot_price_with_regimes(df: pd.DataFrame, results: pd.DataFrame):
         )
     )
 
-    # Add regime background bands
-    regime_col = results["risk_adjusted_regime"]
-    valid = regime_col.dropna()
-
-    if len(valid) > 0:
-        for i in range(len(valid) - 1):
-            try:
-                regime = Regime[valid.iloc[i]]
-                color = REGIME_COLORS_PLOTLY[regime]
-                fig.add_vrect(
-                    x0=valid.index[i],
-                    x1=valid.index[i + 1],
-                    fillcolor=color,
-                    opacity=0.15,
-                    layer="below",
-                    line_width=0,
+    # Add regime background bands, merging consecutive bars of the same regime
+    valid = results["risk_adjusted_regime"].dropna()
+    shapes: list[dict] = []
+    start = 0
+    for i in range(1, len(valid) + 1):
+        if i < len(valid) and valid.iloc[i] == valid.iloc[start]:
+            continue
+        name = valid.iloc[start]
+        if name in Regime.__members__:
+            end_label = valid.index[i] if i < len(valid) else valid.index[-1]
+            shapes.append(
+                _shaded_span(
+                    valid.index[start], end_label, REGIME_COLORS_PLOTLY[Regime[name]], 0.15
                 )
-            except KeyError:
-                warnings.warn(
-                    f"Unknown regime '{valid.iloc[i]}' at index {valid.index[i]}",
-                    stacklevel=2,
-                )
+            )
+        else:
+            warnings.warn(f"Unknown regime '{name}' at index {valid.index[start]}", stacklevel=2)
+        start = i
+    fig.update_layout(shapes=shapes)
 
     fig.update_layout(
         title="Market Price with Regime Classification",
@@ -254,9 +319,54 @@ def plot_price_with_regimes(df: pd.DataFrame, results: pd.DataFrame):
     return fig
 
 
+def plot_price_with_risk(df: pd.DataFrame, results: pd.DataFrame):
+    """Price chart with only the Risk-Off periods shaded."""
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=df.index,
+            y=df["close"],
+            mode="lines",
+            name="Close Price",
+            line=dict(color=COLOR_SCHEME["text"], width=2),
+            hovertemplate="<b>%{x|%Y-%m-%d}</b><br>Price: $%{y:.2f}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        shapes=[
+            _shaded_span(start, end, COLOR_SCHEME["riskoff"], 0.25)
+            for start, end in risk_off_spans(results)
+        ]
+    )
+    # Legend entry for the shaded periods
+    fig.add_trace(
+        go.Scatter(
+            x=[None],
+            y=[None],
+            mode="markers",
+            marker=dict(size=12, color=COLOR_SCHEME["riskoff"], symbol="square"),
+            name="Risk-Off",
+        )
+    )
+    fig.update_layout(
+        title="Price with Risk-Off Periods Shaded",
+        xaxis_title="Date",
+        yaxis_title="Price (USD)",
+        template="plotly_dark",
+        hovermode="x unified",
+        plot_bgcolor=COLOR_SCHEME["background"],
+        paper_bgcolor=COLOR_SCHEME["surface"],
+        font=dict(color=COLOR_SCHEME["text"]),
+        height=400,
+    )
+    return fig
+
+
 def plot_regime_probabilities(results: pd.DataFrame):
     """Stacked area chart of regime probabilities."""
     prob_cols = [f"post_prob_{r.name}" for r in Regime]
+    if not all(col in results.columns for col in prob_cols):
+        return None
     valid = results.dropna(subset=prob_cols)
 
     if len(valid) < 2:
@@ -345,7 +455,11 @@ def plot_features(results: pd.DataFrame):
         "Shock Intensity",
     ]
 
-    valid = results.dropna(subset=feat_cols)
+    valid = (
+        results.dropna(subset=feat_cols)
+        if all(col in results.columns for col in feat_cols)
+        else results.iloc[0:0]
+    )
     if len(valid) < 2:
         return None
 
@@ -398,7 +512,8 @@ def main():
     st.caption(
         "Research and educational demonstration only. Not investment advice, not a recommendation "
         "to buy or sell any security, and not a trading signal service. Regime labels describe "
-        "past data; the accompanying study found no predictive edge."
+        "past data; the accompanying study found no predictive edge. See docs/VALIDATION.md for "
+        "what has and has not been validated."
     )
     st.divider()
 
@@ -414,8 +529,8 @@ def main():
         with col1:
             period = st.selectbox(
                 "Data Period",
-                options=["3mo", "6mo", "1y", "2y", "5y"],
-                index=2,
+                options=["3mo", "6mo", "1y", "2y", "5y", "10y"],
+                index=4,
             )
         with col2:
             interval = st.selectbox(
@@ -427,7 +542,7 @@ def main():
         st.divider()
         st.markdown("**Pipeline Config**")
 
-        if st.button("🔄 Load Data & Run Pipeline", use_container_width=True):
+        if st.button("🔄 Load Data & Run Pipeline", width="stretch"):
             st.session_state.run_pipeline = True
 
         st.divider()
@@ -466,14 +581,24 @@ def main():
 
             if error:
                 st.warning(
-                    f"⚠️ Live data unavailable for **{symbol}** (Yahoo Finance rate limit on shared cloud IPs). "
-                    "Showing synthetic demo data instead.",
+                    f"⚠️ Live data unavailable for **{symbol}** ({error}). "
+                    "Showing synthetic demo data instead — the charts below are NOT this ticker.",
                     icon="📊",
                 )
                 df = _generate_synthetic_fallback()
 
             pipeline = get_pipeline()
-            results = pipeline.run(df)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)  # shown as a banner below
+                results = pipeline.run(df)
+
+        if len(df) < MIN_RELIABLE_BARS:
+            st.warning(
+                f"Only {len(df)} bars loaded. Labels are unreliable below about {MIN_RELIABLE_BARS} "
+                "bars (two years of daily data) because features are normalized against all history "
+                "seen. Choose a longer period for a trustworthy Risk Status.",
+                icon="⚠️",
+            )
 
         # Stock ticker info bar
         latest = df.iloc[-1]
@@ -550,22 +675,23 @@ def main():
         st.divider()
         col1, col2, col3, col4 = st.columns(4)
 
-        current_regime = results["risk_adjusted_regime"].iloc[-1] if len(results) > 0 else None
-        confidence = 0.0
-
-        if current_regime:
-            current_regime = Regime[current_regime]
-            prob_cols = [f"post_prob_{r.name}" for r in Regime]
-            if all(col in results.columns for col in prob_cols):
-                probs = results[prob_cols].iloc[-1].values
-                confidence = probs[int(current_regime)]
+        status = risk_status(results)
+        current_regime, confidence = _latest_regime_confidence(results)
+        if status.is_risk_off is None:
+            risk_label, risk_color, since_text = "Unknown", COLOR_SCHEME["text"], "—"
+        elif status.is_risk_off:
+            risk_label, risk_color = "RISK-OFF", COLOR_SCHEME["riskoff"]
+            since_text = f"{status.bars_in_state} bars (since {str(status.since)[:10]})"
+        else:
+            risk_label, risk_color = "Not Risk-Off", COLOR_SCHEME["calm"]
+            since_text = f"{status.bars_in_state} bars (since {str(status.since)[:10]})"
 
         with col1:
             st.markdown(
                 f"""
             <div class="metric-card">
-                <div class="metric-label">Current Regime</div>
-                <div class="metric-value">{REGIME_NAMES.get(current_regime, "Unknown")}</div>
+                <div class="metric-label">Risk Status</div>
+                <div class="metric-value" style="color: {risk_color};">{risk_label}</div>
             </div>
             """,
                 unsafe_allow_html=True,
@@ -575,32 +701,32 @@ def main():
             st.markdown(
                 f"""
             <div class="metric-card">
-                <div class="metric-label">Confidence</div>
-                <div class="metric-value">{confidence:.1%}</div>
+                <div class="metric-label">In This State For</div>
+                <div class="metric-value" style="font-size: 1.2em;">{since_text}</div>
             </div>
             """,
                 unsafe_allow_html=True,
             )
 
         with col3:
-            bars_processed = len(results)
             st.markdown(
                 f"""
             <div class="metric-card">
-                <div class="metric-label">Bars Processed</div>
-                <div class="metric-value">{bars_processed:,}</div>
+                <div class="metric-label">Detailed Regime (experimental)</div>
+                <div class="metric-value" style="font-size: 1.2em;">{REGIME_NAMES.get(current_regime, "Unknown")} · {confidence:.0%}</div>
             </div>
             """,
                 unsafe_allow_html=True,
             )
 
         with col4:
+            bars_processed = len(results)
             warmup = pipeline.warmup_bars
             is_ready = "✓ Ready" if bars_processed >= warmup else "Warming up..."
             st.markdown(
                 f"""
             <div class="metric-card">
-                <div class="metric-label">Status</div>
+                <div class="metric-label">Status · {bars_processed:,} bars</div>
                 <div class="metric-value">{is_ready}</div>
             </div>
             """,
@@ -610,190 +736,233 @@ def main():
         st.divider()
 
         # Charts
-        st.subheader("📈 Price & Regime Analysis")
-        fig_price = plot_price_with_regimes(df, results)
-        st.plotly_chart(fig_price, use_container_width=True)
-
-        col1, col2 = st.columns(2)
-        with col1:
-            st.subheader("📊 Regime Probabilities")
-            fig_probs = plot_regime_probabilities(results)
-            if fig_probs:
-                st.plotly_chart(fig_probs, use_container_width=True)
-
-        with col2:
-            st.subheader("🔄 Transition Matrix")
-            tm = pipeline._transition_engine.get_transition_matrix()
-            fig_tm = plot_transition_matrix(tm)
-            st.plotly_chart(fig_tm, use_container_width=True)
-
-        st.subheader("🎯 Engineered Features")
-        fig_features = plot_features(results)
-        if fig_features:
-            st.plotly_chart(fig_features, use_container_width=True)
-
-        # 3D phase-space attractor field
-        st.divider()
-        st.subheader("🌌 Phase-Space Attractor Field (3D)")
+        st.subheader("📉 Price & Risk Status")
+        st.plotly_chart(plot_price_with_risk(df, results), width="stretch")
         st.caption(
-            "5D feature space → 3D PCA. "
-            "Basins = regime regions · Arrows = Markov flows · "
-            "Marker size = confidence · Loading arrows = feature axes · "
-            "✕ markers = regime shifts · Trajectory color = velocity. "
-            "Drag to rotate · scroll to zoom · hover for details."
+            f"Risk-Off on {status.risk_off_share:.0%} of the {status.classified_bars:,} classified bars in "
+            "this window. Risk-Off is the part of the model that out-of-sample testing supports: across nine "
+            "assets it preceded 5% drawdowns about 1.7× as often as chance, level with a trailing-volatility "
+            "rule. It is not a trading signal (see docs/VALIDATION.md)."
         )
 
-        feat_cols = [
-            "feat_volatility",
-            "feat_trend",
-            "feat_drawdown",
-            "feat_corr_stress",
-            "feat_shock",
-        ]
-        valid_3d = results.dropna(subset=feat_cols + ["risk_adjusted_regime"])
-        if len(valid_3d) >= 10:
-            feature_history = valid_3d[feat_cols].to_numpy()
-            regime_seq = [Regime[r] for r in valid_3d["risk_adjusted_regime"]]
-
-            prob_cols_3d = [f"post_prob_{r.name}" for r in Regime]
-            if all(c in valid_3d.columns for c in prob_cols_3d):
-                conf_3d = valid_3d[prob_cols_3d].max(axis=1).to_numpy()
-            else:
-                conf_3d = None
-
-            row1 = st.columns(5)
-            with row1[0]:
-                show_basins = st.checkbox(
-                    "Basins", value=True, help="Convex-hull surfaces per regime."
-                )
-            with row1[1]:
-                show_ellipsoids = st.checkbox(
-                    "Ellipsoids",
-                    value=False,
-                    help="1.5σ covariance ellipsoids (smoother than hulls).",
-                )
-            with row1[2]:
-                show_arrows = st.checkbox("Flows", value=True, help="Markov transition arrows.")
-            with row1[3]:
-                show_loadings = st.checkbox(
-                    "Loadings", value=True, help="PCA loading vectors (feature axis labels)."
-                )
-            with row1[4]:
-                show_shifts = st.checkbox(
-                    "Shifts", value=True, help="✕ markers at regime transitions."
-                )
-
-            row2 = st.columns(5)
-            with row2[0]:
-                show_traj = st.checkbox(
-                    "Trajectory", value=True, help="Velocity-colored trajectory."
-                )
-            with row2[1]:
-                show_halos = st.checkbox(
-                    "Eq. halos", value=True, help="Stationary-distribution halos."
-                )
-            with row2[2]:
-                show_vol = st.checkbox(
-                    "Vol surface", value=False, help="High-vol danger zone isosurface."
-                )
-            with row2[3]:
-                animate = st.checkbox("Animate", value=False, help="Replay through time.")
-            with row2[4]:
-                st.empty()
-
-            fig_3d = build_phase_space_3d(
-                feature_history=feature_history,
-                regimes=regime_seq,
-                centroids=pipeline._centroid_engine.centroids,
-                confidences=conf_3d,
-                transition_matrix=pipeline._transition_engine.get_transition_matrix(),
-                show_trajectory=show_traj,
-                show_basins=show_basins,
-                show_ellipsoids=show_ellipsoids,
-                show_transition_arrows=show_arrows,
-                show_vol_surface=show_vol,
-                show_stationary_halos=show_halos,
-                show_loadings=show_loadings,
-                show_transitions_markers=show_shifts,
-                animate=animate,
+        with st.expander("🔬 Detailed regime analysis (experimental)", expanded=False):
+            st.warning(
+                "Only Risk-Off is validated. On real data, Volatile Trend and Chop do not separate from "
+                "Calm Trend the way their names suggest, so treat the four-way split below as descriptive.",
+                icon="⚠️",
             )
-            st.plotly_chart(fig_3d, use_container_width=True)
-        else:
-            st.info("Need at least 10 valid bars for the 3D phase-space view.")
+            st.subheader("📈 Price & Regime Analysis")
+            fig_price = plot_price_with_regimes(df, results)
+            st.plotly_chart(fig_price, width="stretch")
 
-        # Regime-Volatility Map
-        st.divider()
-        st.subheader("🌡️ Regime–Volatility Map")
-        st.caption(
-            "How volatility distributes across regimes, where regime boundaries "
-            "lie in vol-space, and how transitions correlate with vol shifts."
-        )
-
-        vol_figures = build_regime_vol_map_plotly(results, pipeline)
-        if vol_figures:
-            vol_col1, vol_col2 = st.columns(2)
-            with vol_col1:
-                if "vol_violin" in vol_figures:
-                    st.plotly_chart(vol_figures["vol_violin"], use_container_width=True)
-                if "vol_timeseries" in vol_figures:
-                    st.plotly_chart(vol_figures["vol_timeseries"], use_container_width=True)
-            with vol_col2:
-                if "vol_heatmap" in vol_figures:
-                    st.plotly_chart(vol_figures["vol_heatmap"], use_container_width=True)
-                if "vol_transitions" in vol_figures:
-                    st.plotly_chart(vol_figures["vol_transitions"], use_container_width=True)
-        else:
-            st.info("Insufficient data for regime-volatility mapping (need ≥10 valid bars).")
-
-        # Forecast section
-        st.divider()
-        st.subheader("🔮 Regime Forecast")
-
-        forecast = pipeline.forecast(horizon=10)
-        if forecast:
-            col1, col2 = st.columns([1, 2])
-
+            col1, col2 = st.columns(2)
             with col1:
-                st.markdown("**Expected Duration:**")
-                st.metric("Bars", f"{forecast.expected_duration:.1f}")
-                st.markdown("**Most Likely Path:**")
-                path_str = " → ".join([REGIME_NAMES[r] for r in forecast.most_likely_path[:5]])
-                st.caption(path_str)
+                st.subheader("📊 Regime Probabilities")
+                fig_probs = plot_regime_probabilities(results)
+                if fig_probs:
+                    st.plotly_chart(fig_probs, width="stretch")
 
             with col2:
-                forecast_data = []
-                for i, probs in enumerate(forecast.horizon_probabilities, 1):
-                    for regime in Regime:
-                        forecast_data.append(
-                            {
-                                "Step": i,
-                                "Regime": REGIME_NAMES[regime],
-                                "Probability": probs[regime],
-                            }
-                        )
+                st.subheader("🔄 Transition Matrix")
+                tm = pipeline._transition_engine.get_transition_matrix()
+                fig_tm = plot_transition_matrix(tm)
+                st.plotly_chart(fig_tm, width="stretch")
 
-                forecast_df = pd.DataFrame(forecast_data)
-                fig_forecast = px.bar(
-                    forecast_df,
-                    x="Step",
-                    y="Probability",
-                    color="Regime",
-                    color_discrete_map={REGIME_NAMES[r]: REGIME_COLORS_PLOTLY[r] for r in Regime},
-                    barmode="stack",
-                    labels={"Step": "Steps Ahead", "Probability": "Probability"},
+            st.subheader("🎯 Engineered Features")
+            fig_features = plot_features(results)
+            if fig_features:
+                st.plotly_chart(fig_features, width="stretch")
+
+            # 3D phase-space attractor field
+            st.divider()
+            st.subheader("🌌 Phase-Space Attractor Field (3D)")
+            st.caption(
+                "5D feature space → 3D PCA. "
+                "Basins = regime regions · Arrows = Markov flows · "
+                "Marker size = confidence · Loading arrows = feature axes · "
+                "✕ markers = regime shifts · Trajectory color = velocity. "
+                "Drag to rotate · scroll to zoom · hover for details."
+            )
+
+            feat_cols = [
+                "feat_volatility",
+                "feat_trend",
+                "feat_drawdown",
+                "feat_corr_stress",
+                "feat_shock",
+            ]
+            subset_3d = feat_cols + ["risk_adjusted_regime"]
+            if all(c in results.columns for c in subset_3d):
+                valid_3d = results.dropna(subset=subset_3d)
+            else:
+                valid_3d = results.iloc[0:0]
+            if len(valid_3d) >= 10:
+                feature_history = valid_3d[feat_cols].to_numpy()
+                regime_seq = [Regime[r] for r in valid_3d["risk_adjusted_regime"]]
+
+                prob_cols_3d = [f"post_prob_{r.name}" for r in Regime]
+                if all(c in valid_3d.columns for c in prob_cols_3d):
+                    conf_3d = valid_3d[prob_cols_3d].max(axis=1).to_numpy()
+                else:
+                    conf_3d = None
+
+                row1 = st.columns(5)
+                with row1[0]:
+                    show_basins = st.checkbox(
+                        "Basins", value=True, help="Convex-hull surfaces per regime."
+                    )
+                with row1[1]:
+                    show_ellipsoids = st.checkbox(
+                        "Ellipsoids",
+                        value=False,
+                        help="1.5σ covariance ellipsoids (smoother than hulls).",
+                    )
+                with row1[2]:
+                    show_arrows = st.checkbox("Flows", value=True, help="Markov transition arrows.")
+                with row1[3]:
+                    show_loadings = st.checkbox(
+                        "Loadings", value=True, help="PCA loading vectors (feature axis labels)."
+                    )
+                with row1[4]:
+                    show_shifts = st.checkbox(
+                        "Shifts", value=True, help="✕ markers at regime transitions."
+                    )
+
+                row2 = st.columns(5)
+                with row2[0]:
+                    show_traj = st.checkbox(
+                        "Trajectory", value=True, help="Velocity-colored trajectory."
+                    )
+                with row2[1]:
+                    show_halos = st.checkbox(
+                        "Eq. halos", value=True, help="Stationary-distribution halos."
+                    )
+                with row2[2]:
+                    show_vol = st.checkbox(
+                        "Vol surface", value=False, help="High-vol danger zone isosurface."
+                    )
+                with row2[3]:
+                    animate = st.checkbox("Animate", value=False, help="Replay through time.")
+                with row2[4]:
+                    st.empty()
+
+                fig_3d = build_phase_space_3d(
+                    feature_history=feature_history,
+                    regimes=regime_seq,
+                    centroids=pipeline._centroid_engine.centroids,
+                    confidences=conf_3d,
+                    transition_matrix=pipeline._transition_engine.get_transition_matrix(),
+                    show_trajectory=show_traj,
+                    show_basins=show_basins,
+                    show_ellipsoids=show_ellipsoids,
+                    show_transition_arrows=show_arrows,
+                    show_vol_surface=show_vol,
+                    show_stationary_halos=show_halos,
+                    show_loadings=show_loadings,
+                    show_transitions_markers=show_shifts,
+                    animate=animate,
                 )
-                fig_forecast.update_layout(
-                    template="plotly_dark",
-                    plot_bgcolor=COLOR_SCHEME["background"],
-                    paper_bgcolor=COLOR_SCHEME["surface"],
-                    font=dict(color=COLOR_SCHEME["text"]),
-                    height=300,
-                )
-                st.plotly_chart(fig_forecast, use_container_width=True)
+                st.plotly_chart(fig_3d, width="stretch")
+            else:
+                st.info("Need at least 10 valid bars for the 3D phase-space view.")
+
+            # Regime-Volatility Map
+            st.divider()
+            st.subheader("🌡️ Regime–Volatility Map")
+            st.caption(
+                "How volatility distributes across regimes, where regime boundaries "
+                "lie in vol-space, and how transitions correlate with vol shifts."
+            )
+
+            vol_figures = build_regime_vol_map_plotly(results, pipeline)
+            if vol_figures:
+                vol_col1, vol_col2 = st.columns(2)
+                with vol_col1:
+                    if "vol_violin" in vol_figures:
+                        st.plotly_chart(vol_figures["vol_violin"], width="stretch")
+                    if "vol_timeseries" in vol_figures:
+                        st.plotly_chart(vol_figures["vol_timeseries"], width="stretch")
+                with vol_col2:
+                    if "vol_heatmap" in vol_figures:
+                        st.plotly_chart(vol_figures["vol_heatmap"], width="stretch")
+                    if "vol_transitions" in vol_figures:
+                        st.plotly_chart(vol_figures["vol_transitions"], width="stretch")
+            else:
+                st.info("Insufficient data for regime-volatility mapping (need ≥10 valid bars).")
+
+            # Regime Duration Analysis
+            st.divider()
+            st.subheader("⏱️ Regime Duration Analysis")
+            st.caption(
+                "How long the model stays in each regime — average durations, "
+                "distribution spread, and a full timeline of regime runs."
+            )
+
+            dur_figures = build_regime_duration_chart_plotly(results)
+            if dur_figures:
+                dur_col1, dur_col2 = st.columns(2)
+                with dur_col1:
+                    if "avg_duration" in dur_figures:
+                        st.plotly_chart(dur_figures["avg_duration"], width="stretch")
+                with dur_col2:
+                    if "duration_dist" in dur_figures:
+                        st.plotly_chart(dur_figures["duration_dist"], width="stretch")
+                if "timeline" in dur_figures:
+                    st.plotly_chart(dur_figures["timeline"], width="stretch")
+            else:
+                st.info("Insufficient data for regime duration analysis (need ≥10 valid bars).")
+
+            # Forecast section
+            st.divider()
+            st.subheader("🔮 Regime Forecast")
+
+            forecast = pipeline.forecast(horizon=10)
+            if forecast:
+                col1, col2 = st.columns([1, 2])
+
+                with col1:
+                    st.markdown("**Expected Duration:**")
+                    st.metric("Bars", f"{forecast.expected_duration:.1f}")
+                    st.markdown("**Most Likely Path:**")
+                    path_str = " → ".join([REGIME_NAMES[r] for r in forecast.most_likely_path[:5]])
+                    st.caption(path_str)
+
+                with col2:
+                    forecast_data = []
+                    for i, probs in enumerate(forecast.horizon_probabilities, 1):
+                        for regime in Regime:
+                            forecast_data.append(
+                                {
+                                    "Step": i,
+                                    "Regime": REGIME_NAMES[regime],
+                                    "Probability": probs[regime],
+                                }
+                            )
+
+                    forecast_df = pd.DataFrame(forecast_data)
+                    fig_forecast = px.bar(
+                        forecast_df,
+                        x="Step",
+                        y="Probability",
+                        color="Regime",
+                        color_discrete_map={
+                            REGIME_NAMES[r]: REGIME_COLORS_PLOTLY[r] for r in Regime
+                        },
+                        barmode="stack",
+                        labels={"Step": "Steps Ahead", "Probability": "Probability"},
+                    )
+                    fig_forecast.update_layout(
+                        template="plotly_dark",
+                        plot_bgcolor=COLOR_SCHEME["background"],
+                        paper_bgcolor=COLOR_SCHEME["surface"],
+                        font=dict(color=COLOR_SCHEME["text"]),
+                        height=300,
+                    )
+                    st.plotly_chart(fig_forecast, width="stretch")
 
         # Signal detection
         st.divider()
-        st.subheader("🔔 Classification Events")
+        st.subheader("🔔 Risk-Off Events")
 
         detector = SignalDetector()
         signals = []
@@ -817,23 +986,52 @@ def main():
 
             signals.extend(detector.check(bar_state))
 
-        if signals:
-            # Show recent signals
-            recent_signals = signals[-10:]
-            for signal in reversed(recent_signals):
-                icon = {
+        alerts = risk_signals(signals)
+        if alerts:
+            st.caption(
+                "Entries into and exits from Risk-Off, and early warnings, as classified from past data. Most recent first."
+            )
+            for signal in reversed(alerts[-10:]):
+                icon = "🔴" if signal.regime == Regime.RISK_OFF else "🟢"
+                if signal.signal_type == SignalType.RISKOFF_WARNING:
+                    icon = "⚠️"
+                when = (
+                    str(results.index[signal.bar_index])[:10]
+                    if signal.bar_index < len(results)
+                    else ""
+                )
+                st.info(
+                    f"{icon} **{describe_risk_signal(signal)}** — {when} (bar {signal.bar_index})"
+                )
+
+            sig_figures = build_signal_timeline_plotly(results, alerts)
+            if "price_signals" in sig_figures:
+                st.plotly_chart(sig_figures["price_signals"], width="stretch")
+        else:
+            st.info("No Risk-Off entries, exits or warnings in this window.")
+
+        with st.expander("All classification events (experimental)", expanded=False):
+            st.caption(
+                "Includes changes between the three non-Risk-Off regimes, confidence drops and "
+                "stabilization events. Those labels are not validated on real data."
+            )
+            if signals:
+                icons = {
                     SignalType.REGIME_CHANGE: "🔄",
                     SignalType.RISKOFF_WARNING: "⚠️",
                     SignalType.CONFIDENCE_DROP: "📉",
                     SignalType.REGIME_STABILIZED: "✅",
                 }
-
-                st.info(
-                    f"{icon.get(signal.signal_type, '•')} **{signal.signal_type.name}** — {signal.message}\n\n"
-                    f"Bar {signal.bar_index} | Confidence: {signal.confidence:.1%}"
-                )
-        else:
-            st.info("No classification events yet. Data is still warming up or the label is stable.")
+                for signal in reversed(signals[-10:]):
+                    st.info(
+                        f"{icons.get(signal.signal_type, '•')} **{signal.signal_type.name}** — {signal.message}\n\n"
+                        f"Bar {signal.bar_index} | Confidence: {signal.confidence:.1%}"
+                    )
+                all_figures = build_signal_timeline_plotly(results, signals)
+                if "event_scatter" in all_figures:
+                    st.plotly_chart(all_figures["event_scatter"], width="stretch")
+            else:
+                st.info("No classification events yet.")
 
         # Data inspector
         with st.expander("📋 Data Inspector"):
@@ -852,7 +1050,7 @@ def main():
             available_cols = [col for col in display_cols if col in results.columns]
             st.dataframe(
                 results[available_cols].tail(20),
-                use_container_width=True,
+                width="stretch",
                 height=300,
             )
 

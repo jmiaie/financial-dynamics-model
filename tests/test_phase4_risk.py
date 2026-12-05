@@ -141,3 +141,65 @@ class TestRiskConditioningEngine:
         engine.reset()
         assert len(engine._overextension._history) == 0
         assert len(engine._chop_suppressor._history) == 0
+
+
+class TestHeldLabelMode:
+    @staticmethod
+    def _state(stabilized: Regime, probs: list[float], stressed: bool) -> BarState:
+        level = 0.95 if stressed else 0.1
+        state = BarState()
+        state.features = FeatureVector(level, 0.5, level, level, level)
+        state.posterior_probabilities = RegimeProbabilities(probs=np.array(probs))
+        state.stabilized_regime = stabilized
+        return state
+
+    def test_follows_stabilized_regime_when_calm(self):
+        engine = RiskConditioningEngine(RiskConfig())
+        # The per-bar posterior favours CHOP, but the stabilized regime wins.
+        state = engine.update(self._state(Regime.CALM_TREND, [0.3, 0.1, 0.5, 0.1], False))
+        assert state.risk_adjusted_regime == Regime.CALM_TREND
+
+    def test_confirmed_riskoff_is_entered_immediately_and_held(self):
+        engine = RiskConditioningEngine(RiskConfig(riskoff_release_bars=3))
+        entered = engine.update(self._state(Regime.CALM_TREND, [0.4, 0.1, 0.1, 0.4], True))
+        assert entered.risk_adjusted_regime == Regime.RISK_OFF
+        assert entered.risk_overlays["forced_riskoff"]
+
+        labels = [
+            engine.update(
+                self._state(Regime.CALM_TREND, [0.7, 0.1, 0.1, 0.1], False)
+            ).risk_adjusted_regime
+            for _ in range(4)
+        ]
+        assert labels == [Regime.RISK_OFF, Regime.RISK_OFF, Regime.CALM_TREND, Regime.CALM_TREND]
+
+    def test_unconfirmed_riskoff_is_demoted(self):
+        engine = RiskConditioningEngine(RiskConfig())
+        state = engine.update(self._state(Regime.RISK_OFF, [0.1, 0.3, 0.2, 0.4], False))
+        assert state.risk_adjusted_regime == Regime.VOLATILE_TREND
+        assert state.risk_overlays["riskoff_demoted"]
+
+    def test_reset_releases_hold(self):
+        engine = RiskConditioningEngine(RiskConfig())
+        engine.update(self._state(Regime.CALM_TREND, [0.4, 0.1, 0.1, 0.4], True))
+        engine.reset()
+        state = engine.update(self._state(Regime.CALM_TREND, [0.7, 0.1, 0.1, 0.1], False))
+        assert state.risk_adjusted_regime == Regime.CALM_TREND
+
+    def test_invalid_mode_rejected(self):
+        with pytest.raises(ValueError, match="label_mode"):
+            RiskConditioningEngine(RiskConfig(label_mode="nope"))
+
+    def test_final_label_is_much_steadier_than_overlay_mode(self, synthetic_ohlcv):
+        from financial_dynamics.config import PipelineConfig
+        from financial_dynamics.pipeline import FinancialDynamicsPipeline
+
+        df, _ = synthetic_ohlcv
+
+        def switches(mode: str) -> int:
+            config = PipelineConfig()
+            config.risk.label_mode = mode
+            labels = FinancialDynamicsPipeline(config).run(df)["risk_adjusted_regime"].dropna()
+            return int((labels != labels.shift()).sum() - 1)
+
+        assert switches("held") < switches("overlay") / 2
