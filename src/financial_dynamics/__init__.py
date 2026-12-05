@@ -10,6 +10,7 @@ from financial_dynamics.config import PipelineConfig
 from financial_dynamics.data_loader import fetch_multi_asset, fetch_ohlcv
 from financial_dynamics.forecasting import RegimeForecast
 from financial_dynamics.pipeline import FinancialDynamicsPipeline
+from financial_dynamics.risk_status import RiskStatus, risk_off_spans, risk_status
 from financial_dynamics.signals import Signal, SignalDetector, SignalType
 from financial_dynamics.types import (
     NUM_REGIMES,
@@ -53,6 +54,7 @@ __all__ = [
     "Regime",
     "RegimeForecast",
     "RegimeProbabilities",
+    "RiskStatus",
     "Signal",
     "SignalDetector",
     "SignalType",
@@ -62,4 +64,6 @@ __all__ = [
     "calibrate_unsupervised",
     "fetch_multi_asset",
     "fetch_ohlcv",
+    "risk_off_spans",
+    "risk_status",
 ]

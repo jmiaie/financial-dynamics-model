@@ -40,9 +40,11 @@ State files saved by 1.x resume in `overlay` mode with their saved configuration
 ### Added
 
 - `risk.label_mode`, `risk.riskoff_entry_probability`, `risk.riskoff_release_bars`.
+- `risk_status(results)`, `risk_off_spans(results)` and `RiskStatus`: the two-state (Risk-Off or not) view of the output, with how long the current state has lasted.
+- Dashboard leads with a Risk Status card and a price chart shading only Risk-Off periods. The four-regime charts, forecast and 3D view move into an expander marked experimental, because only Risk-Off is supported by the validation.
 - Validation script: `--references` for cross-asset features.
 - `docs/ROADMAP.md`: tracked sprint and phase plan with a scoreboard.
-- Test count: 352 → 360, 95% coverage.
+- Test count: 352 → 368, 95% coverage.
 
 ### Fixed
 

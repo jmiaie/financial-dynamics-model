@@ -61,6 +61,7 @@ Goal: match or beat a trailing-volatility quartile on the scoreboard. If Sprint 
 
 - [x] First check on SPY: Risk-Off behaves as named; Volatile Trend has the lowest volatility and Chop is almost never selected
 - [ ] Repeat the check per asset and publish the table
+- [x] Dashboard leads with Risk-Off / not, shades only Risk-Off periods, and keeps the four-way analysis in a labelled experimental section (`risk_status` helpers in the library)
 - [ ] Rename or merge regimes that do not separate (Volatile Trend and Chop are the candidates), or present the output as Risk-Off / not
 - [ ] Replace or retire the synthetic labelled benchmark, on which the 2.0 defaults score at chance
 - [ ] Transition matrix learned from the final label rather than the raw per-bar label
