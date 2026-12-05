@@ -8,7 +8,7 @@
 [![PyPI version](https://img.shields.io/pypi/v/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![Python](https://img.shields.io/pypi/pyversions/financial-dynamics?style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d7377.svg?style=flat-square)](../LICENSE)
-[![Tests](https://img.shields.io/badge/tests-368%20passed-0d7377?style=flat-square)](#pruebas)
+[![Tests](https://img.shields.io/badge/tests-373%20passed-0d7377?style=flat-square)](#pruebas)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![Coverage](https://img.shields.io/badge/coverage-95%25-0d7377?style=flat-square)](#pruebas)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
@@ -27,7 +27,7 @@
 <table>
 <tr>
 <td align="center"><strong>9 activos</strong><br><sub>Validación fuera de muestra</sub></td>
-<td align="center"><strong>368</strong><br><sub>Pruebas</sub></td>
+<td align="center"><strong>373</strong><br><sub>Pruebas</sub></td>
 <td align="center"><strong>5</strong><br><sub>Fases del Pipeline</sub></td>
 <td align="center"><strong>4</strong><br><sub>Regímenes de Mercado</sub></td>
 <td align="center"><strong>12</strong><br><sub>Capas 3D</sub></td>
@@ -206,50 +206,14 @@ python scripts/run_benchmark.py --config config/default.yaml
 
 ## Regímenes de Mercado
 
-<table>
-<tr>
-<th width="180">Régimen</th>
-<th>Características</th>
-<th width="60">Firma de Características</th>
-<th width="140">Señal de Trading</th>
-</tr>
-<tr>
-<td>
-  <strong>Tendencia Calma</strong><br>
-  <sub>Riesgo bajo, direccional</sub>
-</td>
-<td>Baja volatilidad, tendencia alcista sólida, drawdown mínimo, correlaciones estables</td>
-<td><code>[0.1, 0.8, 0.05, 0.1, 0.1]</code></td>
-<td>Acumulación larga</td>
-</tr>
-<tr>
-<td>
-  <strong>Tendencia Volátil</strong><br>
-  <sub>Alta energía, direccional</sub>
-</td>
-<td>Alta volatilidad, momentum direccional, recuperaciones desde correcciones</td>
-<td><code>[0.8, 0.7, 0.3, 0.5, 0.6]</code></td>
-<td>Seguimiento de tendencia</td>
-</tr>
-<tr>
-<td>
-  <strong>Lateralización (Chop)</strong><br>
-  <sub>Baja energía, sin dirección</sub>
-</td>
-<td>Baja volatilidad, tendencia débil, reversión a la media, rango acotado</td>
-<td><code>[0.4, 0.2, 0.15, 0.3, 0.3]</code></td>
-<td>Trading de rango</td>
-</tr>
-<tr>
-<td>
-  <strong>Aversión al Riesgo (Risk-Off)</strong><br>
-  <sub>Riesgo elevado, defensivo</sub>
-</td>
-<td>Alta volatilidad, drawdowns profundos, clusters de shock, contagio de estrés</td>
-<td><code>[0.9, 0.3, 0.8, 0.9, 0.9]</code></td>
-<td>Cobertura / defensivo</td>
-</tr>
-</table>
+| Régimen | Significado previsto | Lo que muestran nueve activos (fuera de muestra) | Estado |
+|---|---|---|---|
+| **Calm Trend** | Riesgo bajo, direccional | El estado por defecto, elegido el 77% de los días. Volatilidad histórica 16,5%, volatilidad del mes siguiente 17,6%. | Experimental |
+| **Volatile Trend** | Mucha energía, direccional | No se distingue de Calm Trend: volatilidad histórica 16,2% frente a 16,5%, y mayor en solo cuatro de nueve activos. | Experimental |
+| **Chop** | Poca energía, sin dirección | Se elige como máximo el 1,4% de los días en cada activo. | Experimental |
+| **Risk-Off** | Riesgo alto, defensivo | Volatilidad histórica 37,2%, rentabilidad a 60 días −6,8%. La volatilidad del mes siguiente supera a Calm Trend en los nueve activos, y una caída del 5% llega en el plazo de un mes el 29% de los días frente al 20%. | **Validado** |
+
+Los centroides iniciales están en [`config/default.yaml`](../config/default.yaml). La columna de salida `risk_state` (`RISK_OFF` o `NOT_RISK_OFF`) es la vista de dos estados admitida. Perfiles por activo: [v2_regime_profile.csv](validation/v2_regime_profile.csv).
 
 ---
 
@@ -321,7 +285,7 @@ risk:
 ## Pruebas
 
 ```bash
-pytest tests/ -v                          # Las 368 pruebas
+pytest tests/ -v                          # Las 373 pruebas
 pytest tests/test_phase0_features.py -v   # Ingeniería de características
 pytest tests/test_pipeline_integration.py # De extremo a extremo
 pytest tests/test_stress.py               # Estabilidad numérica

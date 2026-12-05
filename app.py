@@ -15,8 +15,13 @@ import plotly.graph_objects as go
 import plotly.express as px
 import warnings
 
-from financial_dynamics.pipeline import FinancialDynamicsPipeline
-from financial_dynamics.risk_status import risk_off_spans, risk_status
+from financial_dynamics.pipeline import MIN_RELIABLE_BARS, FinancialDynamicsPipeline
+from financial_dynamics.risk_status import (
+    describe_risk_signal,
+    risk_off_spans,
+    risk_signals,
+    risk_status,
+)
 from financial_dynamics.config import PipelineConfig
 from financial_dynamics.data_loader import fetch_ohlcv
 from financial_dynamics.types import Regime, REGIME_NAMES
@@ -507,8 +512,8 @@ def main():
         with col1:
             period = st.selectbox(
                 "Data Period",
-                options=["3mo", "6mo", "1y", "2y", "5y"],
-                index=2,
+                options=["3mo", "6mo", "1y", "2y", "5y", "10y"],
+                index=4,
             )
         with col2:
             interval = st.selectbox(
@@ -566,7 +571,17 @@ def main():
                 df = _generate_synthetic_fallback()
 
             pipeline = get_pipeline()
-            results = pipeline.run(df)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)  # shown as a banner below
+                results = pipeline.run(df)
+
+        if len(df) < MIN_RELIABLE_BARS:
+            st.warning(
+                f"Only {len(df)} bars loaded. Labels are unreliable below about {MIN_RELIABLE_BARS} "
+                "bars (two years of daily data) because features are normalized against all history "
+                "seen. Choose a longer period for a trustworthy Risk Status.",
+                icon="⚠️",
+            )
 
         # Stock ticker info bar
         latest = df.iloc[-1]
@@ -954,33 +969,52 @@ def main():
 
             signals.extend(detector.check(bar_state))
 
-        if signals:
-            # Show recent signals
-            recent_signals = signals[-10:]
-            for signal in reversed(recent_signals):
-                icon = {
+        alerts = risk_signals(signals)
+        if alerts:
+            st.caption(
+                "Entries into and exits from Risk-Off, and early warnings. Most recent first."
+            )
+            for signal in reversed(alerts[-10:]):
+                icon = "🔴" if signal.regime == Regime.RISK_OFF else "🟢"
+                if signal.signal_type == SignalType.RISKOFF_WARNING:
+                    icon = "⚠️"
+                when = (
+                    str(results.index[signal.bar_index])[:10]
+                    if signal.bar_index < len(results)
+                    else ""
+                )
+                st.info(
+                    f"{icon} **{describe_risk_signal(signal)}** — {when} (bar {signal.bar_index})"
+                )
+
+            sig_figures = build_signal_timeline_plotly(results, alerts)
+            if "price_signals" in sig_figures:
+                st.plotly_chart(sig_figures["price_signals"], width="stretch")
+        else:
+            st.info("No Risk-Off entries, exits or warnings in this window.")
+
+        with st.expander("All model signals (experimental)", expanded=False):
+            st.caption(
+                "Includes changes between the three non-Risk-Off regimes, confidence drops and "
+                "stabilization events. Those labels are not validated on real data."
+            )
+            if signals:
+                icons = {
                     SignalType.REGIME_CHANGE: "🔄",
                     SignalType.RISKOFF_WARNING: "⚠️",
                     SignalType.CONFIDENCE_DROP: "📉",
                     SignalType.REGIME_STABILIZED: "✅",
                 }
-
-                st.info(
-                    f"{icon.get(signal.signal_type, '•')} **{signal.signal_type.name}** — {signal.message}\n\n"
-                    f"Bar {signal.bar_index} | Confidence: {signal.confidence:.1%}"
-                )
-        else:
-            st.info("No signals detected yet. Data is still warming up or regime is stable.")
-
-        # Signal timeline visualization
-        if signals:
-            st.caption("Interactive signal timeline — marker size reflects confidence.")
-            sig_figures = build_signal_timeline_plotly(results, signals)
-            if sig_figures:
-                if "price_signals" in sig_figures:
-                    st.plotly_chart(sig_figures["price_signals"], width="stretch")
-                if "event_scatter" in sig_figures:
-                    st.plotly_chart(sig_figures["event_scatter"], width="stretch")
+                for signal in reversed(signals[-10:]):
+                    st.info(
+                        f"{icons.get(signal.signal_type, '•')} **{signal.signal_type.name}** — {signal.message}\n\n"
+                        f"Bar {signal.bar_index} | Confidence: {signal.confidence:.1%}"
+                    )
+                all_figures = build_signal_timeline_plotly(results, signals)
+                if "event_scatter" in all_figures:
+                    st.plotly_chart(all_figures["event_scatter"], width="stretch")
+            else:
+                st.info("No signals detected yet.")
 
         # Data inspector
         with st.expander("📋 Data Inspector"):

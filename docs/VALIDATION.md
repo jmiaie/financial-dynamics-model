@@ -11,7 +11,7 @@ Out-of-sample test of the regime pipeline on real market history, run on 2026-12
 - **Per-asset calibration** (`calibrate_unsupervised`) adds about one point over the pooled defaults. The defaults are enough for most uses.
 - **Cross-asset references** (VIX and HYG) add a little: volatility information 15.6% to 17.0% and drawdown lift 1.61 to 1.74 on the seven assets tested.
 - **No trading edge.** Leaving the market in the risk state lowers return and risk-adjusted return for every model on average. Buy-and-hold has the highest mean return.
-- **Regime names.** On SPY, Risk-Off covers 11% of days with trailing volatility of 31% against 12% in Calm Trend, which is the behaviour the name promises. Calm Trend covers 73% of days. Volatile Trend (15%) has the *lowest* volatility of the four and Chop is selected on under 1% of days. In practice the label is "Risk-Off or not".
+- **Regime names.** Checked per asset (table below): Risk-Off separates from the rest on every asset; Volatile Trend and Chop do not. In practice the label is "Risk-Off or not", and 2.0 exposes that directly as the `risk_state` output column.
 - **Synthetic benchmark.** With the 2.0 defaults the pipeline scores about 27% on the labelled synthetic series, which is chance for four classes. The real-data clusters do not correspond to the synthetic generator's regime definitions, and a 240-bar series is too short for full-history normalization. The synthetic benchmark no longer measures what the defaults are built for.
 
 ## Method
@@ -81,14 +81,20 @@ Seven assets (SPY, QQQ, IWM, EFA, EEM, TLT, GLD), 2.0 defaults, with and without
 | pipeline_final, with ^VIX and HYG | 0.170 | 1.74 | 8.1 |
 | vol_quartile | 0.262 | 1.52 | 24.1 |
 
-### What each regime looks like (SPY, test window, 2.0 defaults)
+### What each regime looks like (all nine assets, test window, 2.0 defaults)
 
-| Regime | Share of days | Trailing 20-day vol. | Trailing 60-day return | Next-month vol. |
-|---|---|---|---|---|
-| Calm Trend | 73.2% | 12.1% | +4.7% | 13.3% |
-| Volatile Trend | 14.7% | 11.3% | +5.1% | 10.9% |
-| Chop | 0.9% | 22.3% | −4.3% | 22.5% |
-| Risk-Off | 11.2% | 31.0% | −5.4% | 24.3% |
+Means across the nine assets; per-asset rows are in [`validation/v2_regime_profile.csv`](validation/v2_regime_profile.csv). Reproduce with `python scripts/run_regime_profile.py`.
+
+| Regime | Share of days | Trailing 20-day vol. | Trailing 60-day return | Next-month vol. | 5% drawdown within a month |
+|---|---|---|---|---|---|
+| Calm Trend | 76.6% | 16.5% | +4.0% | 17.6% | 19.9% |
+| Volatile Trend | 12.8% | 16.2% | +4.3% | 15.9% | 15.3% |
+| Chop | 0.6% | 28.8% | +3.6% | 25.4% | 20.6% |
+| Risk-Off | 10.1% | 37.2% | −6.8% | 28.1% | 29.3% |
+
+- **Risk-Off** has the highest trailing volatility on all nine assets, a negative 60-day return on eight, and next-month volatility above Calm Trend on all nine. A 5% drawdown follows within a month more often than after Calm Trend on seven of nine.
+- **Volatile Trend** has higher trailing volatility than Calm Trend on only four of nine assets, by at most 8%. Its next-month volatility and drawdown frequency are lower.
+- **Chop** is selected on at most 1.4% of days on any asset, so its statistics rest on a handful of days.
 
 Per-asset figures for every run are in [`docs/validation/`](validation/) (`v1_*` for the 1.x defaults, `v2_*` for 2.0).
 
@@ -107,7 +113,8 @@ Three changes account for the move from 1.x to 2.0:
 - The overlay is the simplest possible use of the labels. It does not test position sizing or volatility targeting.
 - Volatility is highly persistent, so a trailing-volatility baseline is hard to beat on a volatility target. The test does not measure whether the four-regime description is useful to a person reading the dashboard.
 - The pooled default centroids were fitted on the same nine assets they are tested on (earlier years only). Performance on unrelated assets is untested.
-- The regime table is one asset and descriptive only.
+- The regime profile is descriptive. It shows what the labels coincide with, not that they predict it.
+- **History length matters.** Features are normalized against all history seen, so short histories give unstable labels. On SPY, the labels for the last year agree with the 10-year-history labels 49% of the time when only one year is supplied, 96% from two years and 100% from five. `run()` warns below 504 bars; supply at least two years of daily data, ideally five or more.
 
 ## Reproduce
 
@@ -115,6 +122,7 @@ Three changes account for the move from 1.x to 2.0:
 pip install -e ".[all,research]"
 python scripts/run_real_data_validation.py --out validation_results
 python scripts/run_real_data_validation.py --calibrate --out validation_results_calibrated
+python scripts/run_regime_profile.py --out validation_results_profile
 python scripts/run_real_data_validation.py --references ^VIX HYG --symbols SPY QQQ IWM EFA EEM TLT GLD --out validation_results_refs
 ```
 

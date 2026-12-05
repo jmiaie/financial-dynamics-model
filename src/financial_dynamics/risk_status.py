@@ -12,6 +12,7 @@ from typing import Any
 
 import pandas as pd
 
+from financial_dynamics.signals import Signal, SignalType
 from financial_dynamics.types import Regime
 
 RISK_OFF_NAME = Regime.RISK_OFF.name
@@ -83,3 +84,30 @@ def risk_off_spans(results: pd.DataFrame) -> list[tuple[Any, Any]]:
     if start is not None:
         spans.append((state.index[start], state.index[-1]))
     return spans
+
+
+def risk_signals(signals: list[Signal]) -> list[Signal]:
+    """Keep the signals that concern Risk-Off: entries, exits and early warnings.
+
+    Regime changes between the other three regimes are dropped, since those
+    labels are not validated on real data.
+    """
+    kept: list[Signal] = []
+    for signal in signals:
+        is_warning = signal.signal_type == SignalType.RISKOFF_WARNING
+        is_riskoff_change = signal.signal_type == SignalType.REGIME_CHANGE and Regime.RISK_OFF in (
+            signal.regime,
+            signal.previous_regime,
+        )
+        if is_warning or is_riskoff_change:
+            kept.append(signal)
+    return kept
+
+
+def describe_risk_signal(signal: Signal) -> str:
+    """One-line plain-language description of a signal from :func:`risk_signals`."""
+    if signal.signal_type == SignalType.RISKOFF_WARNING:
+        return f"Risk-Off warning: model probability {signal.confidence:.0%}"
+    if signal.regime == Regime.RISK_OFF:
+        return "Entered Risk-Off"
+    return "Left Risk-Off"

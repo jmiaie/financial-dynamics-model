@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from typing import TypedDict
 
 import numpy as np
@@ -18,6 +19,11 @@ from financial_dynamics.phase2_transitions.transition_engine import MarkovTransi
 from financial_dynamics.phase3_stabilization.stabilizer import StabilizationEngine
 from financial_dynamics.phase4_risk.risk_overlay import RiskConditioningEngine
 from financial_dynamics.types import BarState, Regime, RegimeProbabilities
+
+# Full-history normalization needs enough history to be stable. Measured on SPY:
+# labels for the last year agree with 10-year-history labels 49% of the time when
+# only one year is supplied, 96% from two years and 100% from five.
+MIN_RELIABLE_BARS = 504
 
 
 class StateReport(TypedDict):
@@ -47,6 +53,7 @@ class BarRecord(TypedDict, total=False):
     post_prob_RISK_OFF: float | None
     stabilized_regime: str | None
     risk_adjusted_regime: str | None
+    risk_state: str | None
     risk_overlays: dict[str, bool] | None
 
 
@@ -114,6 +121,15 @@ class FinancialDynamicsPipeline:
         missing = required - set(df.columns)
         if missing:
             raise ValueError(f"DataFrame missing required OHLCV columns: {sorted(missing)}")
+
+        if self.config.features.normalization_window is None and len(df) < MIN_RELIABLE_BARS:
+            warnings.warn(
+                f"Only {len(df)} bars supplied. With full-history normalization (the default) "
+                f"labels are unstable below about {MIN_RELIABLE_BARS} bars (two years of daily "
+                "data); use more history or set features.normalization_window.",
+                UserWarning,
+                stacklevel=2,
+            )
 
         self.reset()
 
@@ -191,6 +207,15 @@ class FinancialDynamicsPipeline:
             ),
             "risk_adjusted_regime": (
                 state.risk_adjusted_regime.name if state.risk_adjusted_regime is not None else None
+            ),
+            # The two-state view that real-data validation supports; the four-way
+            # regime columns are experimental (docs/VALIDATION.md).
+            "risk_state": (
+                None
+                if state.risk_adjusted_regime is None
+                else "RISK_OFF"
+                if state.risk_adjusted_regime == Regime.RISK_OFF
+                else "NOT_RISK_OFF"
             ),
             "risk_overlays": state.risk_overlays if state.risk_overlays else None,
         }

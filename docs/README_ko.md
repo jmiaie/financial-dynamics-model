@@ -8,7 +8,7 @@
 [![PyPI version](https://img.shields.io/pypi/v/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![Python](https://img.shields.io/pypi/pyversions/financial-dynamics?style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d7377.svg?style=flat-square)](../LICENSE)
-[![Tests](https://img.shields.io/badge/tests-368%20passed-0d7377?style=flat-square)](#테스트)
+[![Tests](https://img.shields.io/badge/tests-373%20passed-0d7377?style=flat-square)](#테스트)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![Coverage](https://img.shields.io/badge/coverage-95%25-0d7377?style=flat-square)](#테스트)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
@@ -27,7 +27,7 @@
 <table>
 <tr>
 <td align="center"><strong>9개 자산</strong><br><sub>표본 외 검증</sub></td>
-<td align="center"><strong>368</strong><br><sub>테스트</sub></td>
+<td align="center"><strong>373</strong><br><sub>테스트</sub></td>
 <td align="center"><strong>5</strong><br><sub>파이프라인 단계</sub></td>
 <td align="center"><strong>4</strong><br><sub>시장 레짐</sub></td>
 <td align="center"><strong>12</strong><br><sub>3D 시각화 레이어</sub></td>
@@ -204,50 +204,14 @@ python scripts/run_benchmark.py --config config/default.yaml
 
 ## 시장 레짐
 
-<table>
-<tr>
-<th width="180">레짐</th>
-<th>특성</th>
-<th width="60">특성 시그니처</th>
-<th width="140">트레이딩 시그널</th>
-</tr>
-<tr>
-<td>
-  <strong>안정 추세 (Calm Trend)</strong><br>
-  <sub>저위험, 방향성</sub>
-</td>
-<td>낮은 변동성, 강한 상승 추세, 최소 낙폭, 안정적 상관관계</td>
-<td><code>[0.1, 0.8, 0.05, 0.1, 0.1]</code></td>
-<td>매수 축적</td>
-</tr>
-<tr>
-<td>
-  <strong>변동 추세 (Volatile Trend)</strong><br>
-  <sub>고에너지, 방향성</sub>
-</td>
-<td>높은 변동성, 방향성 모멘텀, 조정 후 반등</td>
-<td><code>[0.8, 0.7, 0.3, 0.5, 0.6]</code></td>
-<td>추세 추종</td>
-</tr>
-<tr>
-<td>
-  <strong>횡보 (Chop)</strong><br>
-  <sub>저에너지, 비방향성</sub>
-</td>
-<td>낮은 변동성, 약한 추세, 평균 회귀, 박스권</td>
-<td><code>[0.4, 0.2, 0.15, 0.3, 0.3]</code></td>
-<td>박스권 트레이딩</td>
-</tr>
-<tr>
-<td>
-  <strong>리스크오프 (Risk-Off)</strong><br>
-  <sub>고위험, 방어적</sub>
-</td>
-<td>높은 변동성, 깊은 낙폭, 충격 군집, 스트레스 전이</td>
-<td><code>[0.9, 0.3, 0.8, 0.9, 0.9]</code></td>
-<td>헤지 / 방어 전략</td>
-</tr>
-</table>
+| 레짐 | 의도된 의미 | 9개 자산의 표본 외 결과 | 상태 |
+|---|---|---|---|
+| **Calm Trend** | 저위험, 방향성 있음 | 기본 상태로, 전체 거래일의 77%에서 선택됩니다. 후행 변동성 16.5%, 다음 달 변동성 17.6%. | 실험적 |
+| **Volatile Trend** | 고에너지, 방향성 있음 | Calm Trend와 구분되지 않습니다. 후행 변동성은 16.2% 대 16.5%이며, 9개 자산 중 4개에서만 더 높습니다. | 실험적 |
+| **Chop** | 저에너지, 방향성 없음 | 모든 자산에서 선택되는 날은 최대 1.4%입니다. | 실험적 |
+| **Risk-Off** | 고위험, 방어적 | 후행 변동성 37.2%, 60일 수익률 −6.8%. 다음 달 변동성은 9개 자산 모두에서 Calm Trend보다 높고, 한 달 안에 5% 낙폭이 이어지는 날은 29%(Calm Trend는 20%)입니다. | **검증됨** |
+
+초기 중심점은 [`config/default.yaml`](../config/default.yaml)에 있습니다. 출력 열 `risk_state`(`RISK_OFF` 또는 `NOT_RISK_OFF`)가 지원되는 2상태 보기입니다. 자산별 프로필: [v2_regime_profile.csv](validation/v2_regime_profile.csv).
 
 ---
 
@@ -319,7 +283,7 @@ risk:
 ## 테스트
 
 ```bash
-pytest tests/ -v                          # 전체 368개 테스트
+pytest tests/ -v                          # 전체 373개 테스트
 pytest tests/test_phase0_features.py -v   # 특성 엔지니어링
 pytest tests/test_pipeline_integration.py # 엔드투엔드
 pytest tests/test_stress.py               # 수치 안정성

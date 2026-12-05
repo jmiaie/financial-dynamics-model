@@ -16,6 +16,8 @@ New defaults, chosen on out-of-sample real-data results (`docs/VALIDATION.md`). 
 - **The final label follows the stabilized regime** (`risk.label_mode: held`). Risk-Off is entered as soon as the stressors confirm it and held until five quiet bars pass; an unconfirmed Risk-Off is demoted. The previous behaviour, which re-derived the label each bar and discarded the smoothing, is available as `risk.label_mode: overlay`.
 - Effect on real data, out of sample: volatility information 5% → 15%, drawdown lift 1.4 → 1.7, label changes 55 → 8 a year.
 - On the labelled synthetic benchmark the new defaults score at chance (about 27%). See `docs/VALIDATION.md`.
+- Dashboard and CLI default to five years of history (was one year); the CLI and dashboard lead with Risk-Off status, the dashboard's alerts cover Risk-Off entries, exits and warnings only, and all other signals are in an experimental expander.
+- README regime tables (English and translations) replaced: the old tables listed trading actions and 1.x feature signatures that do not match real-data behaviour.
 - Dashboard requires `streamlit>=1.52` (replaces the deprecated `use_container_width`).
 
 ### Migrating
@@ -41,10 +43,13 @@ State files saved by 1.x resume in `overlay` mode with their saved configuration
 
 - `risk.label_mode`, `risk.riskoff_entry_probability`, `risk.riskoff_release_bars`.
 - `risk_status(results)`, `risk_off_spans(results)` and `RiskStatus`: the two-state (Risk-Off or not) view of the output, with how long the current state has lasted.
+- `risk_state` column in `pipeline.run()` output (`RISK_OFF` / `NOT_RISK_OFF`), the two-state view the validation supports. `risk_signals` and `describe_risk_signal` reduce signals to Risk-Off entries, exits and warnings.
+- `scripts/run_regime_profile.py` and `docs/validation/v2_regime_profile.csv`: what each regime looks like on each of the nine assets.
+- `run()` warns when given fewer than 504 bars with full-history normalization, because labels are unstable on short histories (on SPY a one-year history reproduces the 10-year-history labels only 49% of the time; five years, 100%).
 - Dashboard leads with a Risk Status card and a price chart shading only Risk-Off periods. The four-regime charts, forecast and 3D view move into an expander marked experimental, because only Risk-Off is supported by the validation.
 - Validation script: `--references` for cross-asset features.
 - `docs/ROADMAP.md`: tracked sprint and phase plan with a scoreboard.
-- Test count: 352 → 368, 95% coverage.
+- Test count: 352 → 373, 95% coverage.
 
 ### Fixed
 

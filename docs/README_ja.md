@@ -8,7 +8,7 @@
 [![PyPI version](https://img.shields.io/pypi/v/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![Python](https://img.shields.io/pypi/pyversions/financial-dynamics?style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d7377.svg?style=flat-square)](../LICENSE)
-[![Tests](https://img.shields.io/badge/tests-368%20passed-0d7377?style=flat-square)](#テスト)
+[![Tests](https://img.shields.io/badge/tests-373%20passed-0d7377?style=flat-square)](#テスト)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![Coverage](https://img.shields.io/badge/coverage-95%25-0d7377?style=flat-square)](#テスト)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
@@ -27,7 +27,7 @@
 <table>
 <tr>
 <td align="center"><strong>9銘柄</strong><br><sub>アウトオブサンプル検証</sub></td>
-<td align="center"><strong>368</strong><br><sub>テスト</sub></td>
+<td align="center"><strong>373</strong><br><sub>テスト</sub></td>
 <td align="center"><strong>5</strong><br><sub>パイプライン段階</sub></td>
 <td align="center"><strong>4</strong><br><sub>市場レジーム</sub></td>
 <td align="center"><strong>12</strong><br><sub>3Dレイヤー</sub></td>
@@ -204,50 +204,14 @@ python scripts/run_benchmark.py --config config/default.yaml
 
 ## 市場レジーム
 
-<table>
-<tr>
-<th width="180">レジーム</th>
-<th>特性</th>
-<th width="60">特徴量シグネチャ</th>
-<th width="140">トレーディングシグナル</th>
-</tr>
-<tr>
-<td>
-  <strong>穏やかトレンド</strong><br>
-  <sub>Calm Trend — 低リスク・方向性あり</sub>
-</td>
-<td>低ボラティリティ、強い上昇トレンド、最小限のドローダウン、安定した相関</td>
-<td><code>[0.1, 0.8, 0.05, 0.1, 0.1]</code></td>
-<td>ロング蓄積</td>
-</tr>
-<tr>
-<td>
-  <strong>変動トレンド</strong><br>
-  <sub>Volatile Trend — 高エネルギー・方向性あり</sub>
-</td>
-<td>高ボラティリティ、方向性モメンタム、ディップからの回復</td>
-<td><code>[0.8, 0.7, 0.3, 0.5, 0.6]</code></td>
-<td>トレンドフォロー</td>
-</tr>
-<tr>
-<td>
-  <strong>レンジ相場</strong><br>
-  <sub>Chop — 低エネルギー・方向性なし</sub>
-</td>
-<td>低ボラティリティ、弱いトレンド、平均回帰、レンジバウンド</td>
-<td><code>[0.4, 0.2, 0.15, 0.3, 0.3]</code></td>
-<td>レンジトレーディング</td>
-</tr>
-<tr>
-<td>
-  <strong>リスクオフ</strong><br>
-  <sub>Risk-Off — 高リスク・ディフェンシブ</sub>
-</td>
-<td>高ボラティリティ、深いドローダウン、ショッククラスター、ストレス伝染</td>
-<td><code>[0.9, 0.3, 0.8, 0.9, 0.9]</code></td>
-<td>ヘッジ / ディフェンシブ</td>
-</tr>
-</table>
+| レジーム | 想定される意味 | 9銘柄のアウトオブサンプル結果 | ステータス |
+|---|---|---|---|
+| **Calm Trend** | 低リスク・方向性あり | デフォルトの状態で、全体の77%の日に選ばれます。過去ボラティリティ16.5%、翌月ボラティリティ17.6%。 | 実験的 |
+| **Volatile Trend** | 高エネルギー・方向性あり | Calm Trend と区別できません。過去ボラティリティは16.2%対16.5%で、9銘柄中4銘柄でしか高くありません。 | 実験的 |
+| **Chop** | 低エネルギー・方向性なし | どの銘柄でも選ばれるのは最大1.4%の日だけです。 | 実験的 |
+| **Risk-Off** | 高リスク・防御的 | 過去ボラティリティ37.2%、60日リターン−6.8%。翌月ボラティリティは全9銘柄で Calm Trend を上回り、1か月以内に5%のドローダウンが続く日は29%（Calm Trend は20%）です。 | **検証済み** |
+
+初期のセントロイドは [`config/default.yaml`](../config/default.yaml) にあります。出力列 `risk_state`（`RISK_OFF` または `NOT_RISK_OFF`）が、サポートされる2状態ビューです。銘柄別のプロファイル：[v2_regime_profile.csv](validation/v2_regime_profile.csv)。
 
 ---
 
@@ -319,7 +283,7 @@ risk:
 ## テスト
 
 ```bash
-pytest tests/ -v                          # 全368テスト
+pytest tests/ -v                          # 全373テスト
 pytest tests/test_phase0_features.py -v   # 特徴量エンジニアリング
 pytest tests/test_pipeline_integration.py # エンドツーエンド
 pytest tests/test_stress.py               # 数値安定性

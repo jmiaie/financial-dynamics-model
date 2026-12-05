@@ -60,9 +60,11 @@ Goal: match or beat a trailing-volatility quartile on the scoreboard. If Sprint 
 ### Sprint 2.4 — Regime semantics
 
 - [x] First check on SPY: Risk-Off behaves as named; Volatile Trend has the lowest volatility and Chop is almost never selected
-- [ ] Repeat the check per asset and publish the table
+- [x] Repeat the check per asset and publish the table (`docs/validation/v2_regime_profile.csv`): Risk-Off separates on every asset; Volatile Trend and Chop do not
 - [x] Dashboard leads with Risk-Off / not, shades only Risk-Off periods, and keeps the four-way analysis in a labelled experimental section (`risk_status` helpers in the library)
-- [ ] Rename or merge regimes that do not separate (Volatile Trend and Chop are the candidates), or present the output as Risk-Off / not
+- [x] Present the output as Risk-Off / not: `risk_state` output column, risk-first dashboard and CLI, Risk-Off-only alerts
+- [ ] Decide whether to merge Volatile Trend and Chop inside the library (breaking change to the `Regime` enum, transition matrix and charts)
+- [ ] Make labels stable on short histories (the label depends on how much history is supplied; see VALIDATION.md)
 - [ ] Replace or retire the synthetic labelled benchmark, on which the 2.0 defaults score at chance
 - [ ] Transition matrix learned from the final label rather than the raw per-bar label
 

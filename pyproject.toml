@@ -103,6 +103,8 @@ packages = ["src/financial_dynamics"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 markers = ["slow: marks tests as slow (deselect with '-m \"not slow\"')"]
+# The short synthetic fixtures are deliberately small; the history-length warning has its own test.
+filterwarnings = ["ignore:Only [0-9]+ bars supplied:UserWarning"]
 
 [tool.mypy]
 python_version = "3.10"

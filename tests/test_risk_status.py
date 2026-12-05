@@ -69,3 +69,50 @@ def test_matches_pipeline_output(synthetic_ohlcv):
         int(((results.index >= a) & (results.index < b)).sum()) for a, b in risk_off_spans(results)
     )
     assert covered >= int((labels == "RISK_OFF").sum()) - len(risk_off_spans(results))
+
+
+class TestRiskSignals:
+    @staticmethod
+    def _signal(kind, regime, previous=None, confidence=0.5):
+        from financial_dynamics.signals import Signal
+
+        return Signal(
+            signal_type=kind,
+            regime=regime,
+            previous_regime=previous,
+            confidence=confidence,
+            message="",
+            bar_index=0,
+        )
+
+    def test_keeps_only_risk_off_entries_exits_and_warnings(self):
+        from financial_dynamics import describe_risk_signal, risk_signals
+        from financial_dynamics.signals import SignalType
+        from financial_dynamics.types import Regime
+
+        entry = self._signal(SignalType.REGIME_CHANGE, Regime.RISK_OFF, Regime.CHOP)
+        exit_ = self._signal(SignalType.REGIME_CHANGE, Regime.CALM_TREND, Regime.RISK_OFF)
+        warning = self._signal(SignalType.RISKOFF_WARNING, Regime.CHOP, confidence=0.35)
+        other_change = self._signal(SignalType.REGIME_CHANGE, Regime.CHOP, Regime.CALM_TREND)
+        drop = self._signal(SignalType.CONFIDENCE_DROP, Regime.CHOP)
+        stabilized = self._signal(SignalType.REGIME_STABILIZED, Regime.RISK_OFF)
+
+        kept = risk_signals([entry, exit_, warning, other_change, drop, stabilized])
+
+        assert kept == [entry, exit_, warning]
+        assert describe_risk_signal(entry) == "Entered Risk-Off"
+        assert describe_risk_signal(exit_) == "Left Risk-Off"
+        assert describe_risk_signal(warning) == "Risk-Off warning: model probability 35%"
+
+
+def test_run_output_has_two_state_column(synthetic_ohlcv):
+    df, _ = synthetic_ohlcv
+    results = FinancialDynamicsPipeline().run(df)
+
+    assert "risk_state" in results.columns
+    classified = results["risk_adjusted_regime"].notna()
+    assert results.loc[~classified, "risk_state"].isna().all()
+    expected = results.loc[classified, "risk_adjusted_regime"].eq("RISK_OFF")
+    actual = results.loc[classified, "risk_state"].eq("RISK_OFF")
+    assert (expected == actual).all()
+    assert set(results["risk_state"].dropna()) <= {"RISK_OFF", "NOT_RISK_OFF"}

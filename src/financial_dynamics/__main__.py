@@ -7,6 +7,7 @@ import sys
 
 from financial_dynamics import REGIME_NAMES, FinancialDynamicsPipeline, Regime
 from financial_dynamics.config import PipelineConfig
+from financial_dynamics.risk_status import risk_status
 
 
 def main() -> None:
@@ -15,7 +16,7 @@ def main() -> None:
         description="Financial Dynamics Model — Bayesian regime classification pipeline",
     )
     parser.add_argument("symbol", nargs="?", default="SPY", help="Ticker symbol (default: SPY)")
-    parser.add_argument("--period", default="1y", help="Data period (default: 1y)")
+    parser.add_argument("--period", default="5y", help="Data period (default: 5y)")
     parser.add_argument("--interval", default="1d", help="Bar interval (default: 1d)")
     parser.add_argument("--config", default=None, help="Path to YAML config file")
     parser.add_argument("--forecast", type=int, default=10, help="Forecast horizon (default: 10)")
@@ -51,10 +52,16 @@ def main() -> None:
     prob_cols = [f"post_prob_{r.name}" for r in Regime]
     confidence = valid[prob_cols].iloc[-1].max()
 
-    print(f"Current regime: {current} ({confidence:.1%} confidence)")
-    print(f"Classified:     {len(valid)} / {len(results)} bars\n")
+    status = risk_status(results)
+    state_text = "RISK-OFF" if status.is_risk_off else "not Risk-Off"
+    print(f"Risk status:    {state_text} for {status.bars_in_state} bars (since {status.since})")
+    print(
+        f"Risk-Off share: {status.risk_off_share:.0%} of {status.classified_bars} classified bars"
+    )
+    print("                (Risk-Off is the validated output; see docs/VALIDATION.md)\n")
+    print(f"Detailed regime (experimental): {current} ({confidence:.1%} confidence)\n")
 
-    print("Regime distribution:")
+    print("Detailed regime distribution (experimental):")
     counts = valid["risk_adjusted_regime"].value_counts()
     for regime_name, count in counts.items():
         pct = count / len(valid) * 100

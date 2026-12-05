@@ -230,3 +230,31 @@ class TestReferenceAlignment:
         reference = pd.Series([1.0, 2.0, 3.0], index=primary.tz_convert("America/Chicago"))
         aligned = _align_reference(reference, primary, "1h")
         assert aligned.tolist() == [1.0, 2.0, 3.0]
+
+
+class TestShortHistoryWarning:
+    @staticmethod
+    def _frame(n: int) -> pd.DataFrame:
+        rng = np.random.default_rng(3)
+        close = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, n)))
+        return pd.DataFrame(
+            {"open": close, "high": close, "low": close, "close": close, "volume": 1.0}
+        )
+
+    def test_warns_below_the_reliable_minimum(self):
+        with pytest.warns(UserWarning, match="Only 300 bars supplied"):
+            FinancialDynamicsPipeline().run(self._frame(300))
+
+    def test_silent_with_enough_history(self, recwarn):
+        from financial_dynamics.pipeline import MIN_RELIABLE_BARS
+
+        FinancialDynamicsPipeline().run(self._frame(MIN_RELIABLE_BARS))
+        assert not [w for w in recwarn if "bars supplied" in str(w.message)]
+
+    def test_silent_with_a_trailing_window(self, recwarn):
+        from financial_dynamics import PipelineConfig
+
+        config = PipelineConfig()
+        config.features.normalization_window = 252
+        FinancialDynamicsPipeline(config).run(self._frame(300))
+        assert not [w for w in recwarn if "bars supplied" in str(w.message)]

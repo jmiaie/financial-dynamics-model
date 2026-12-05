@@ -8,7 +8,7 @@
 [![Python](https://img.shields.io/pypi/pyversions/financial-dynamics?style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![CI](https://img.shields.io/github/actions/workflow/status/jmiaie/financial-dynamics-model/ci.yml?style=flat-square&label=CI)](https://github.com/jmiaie/financial-dynamics-model/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d7377.svg?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-368%20passed-0d7377?style=flat-square)](#testing)
+[![Tests](https://img.shields.io/badge/tests-373%20passed-0d7377?style=flat-square)](#testing)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![Coverage](https://img.shields.io/badge/coverage-95%25-0d7377?style=flat-square)](#testing)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
@@ -25,7 +25,7 @@
 <table>
 <tr>
 <td align="center"><strong>9 assets</strong><br><sub>Out-of-sample<br>validation</sub></td>
-<td align="center"><strong>368</strong><br><sub>Unit Tests</sub></td>
+<td align="center"><strong>373</strong><br><sub>Unit Tests</sub></td>
 <td align="center"><strong>5</strong><br><sub>Pipeline Phases</sub></td>
 <td align="center"><strong>4</strong><br><sub>Market Regimes</sub></td>
 <td align="center"><strong>12</strong><br><sub>3D Viz Layers</sub></td>
@@ -148,7 +148,7 @@ from financial_dynamics import FinancialDynamicsPipeline
 from financial_dynamics.data_loader import fetch_ohlcv
 
 # Fetch data & run pipeline
-df = fetch_ohlcv("SPY", period="1y", interval="1d")
+df = fetch_ohlcv("SPY", period="5y", interval="1d")  # supply at least 2 years of daily bars
 pipeline = FinancialDynamicsPipeline()
 results = pipeline.run(df)
 
@@ -167,7 +167,7 @@ print(f"Path: {' → '.join(r.name for r in forecast.most_likely_path[:5])}")
 
 ```bash
 # Installed command (after pip install)
-fdm SPY --period 1y --forecast 20
+fdm SPY --period 5y --forecast 20
 fdm AAPL --period 2y --interval 1d
 
 # Or via module
@@ -228,50 +228,14 @@ python scripts/run_benchmark.py --config config/default.yaml
 
 ## Market Regimes
 
-<table>
-<tr>
-<th width="180">Regime</th>
-<th>Characteristics</th>
-<th width="60">Feature Signature</th>
-<th width="140">Trading Signal</th>
-</tr>
-<tr>
-<td>
-  <strong>Calm Trend</strong><br>
-  <sub>Low risk, directional</sub>
-</td>
-<td>Low volatility, strong uptrend, minimal drawdown, stable correlations</td>
-<td><code>[0.1, 0.8, 0.05, 0.1, 0.1]</code></td>
-<td>Long accumulation</td>
-</tr>
-<tr>
-<td>
-  <strong>Volatile Trend</strong><br>
-  <sub>High energy, directional</sub>
-</td>
-<td>High volatility, directional momentum, recoveries from dips</td>
-<td><code>[0.8, 0.7, 0.3, 0.5, 0.6]</code></td>
-<td>Trend-following</td>
-</tr>
-<tr>
-<td>
-  <strong>Chop</strong><br>
-  <sub>Low energy, directionless</sub>
-</td>
-<td>Low volatility, weak trend, mean-reverting, range-bound</td>
-<td><code>[0.4, 0.2, 0.15, 0.3, 0.3]</code></td>
-<td>Range trading</td>
-</tr>
-<tr>
-<td>
-  <strong>Risk-Off</strong><br>
-  <sub>High risk, defensive</sub>
-</td>
-<td>High volatility, deep drawdowns, shock clusters, stress contagion</td>
-<td><code>[0.9, 0.3, 0.8, 0.9, 0.9]</code></td>
-<td>Hedging / defensive</td>
-</tr>
-</table>
+| Regime | Intended meaning | What nine assets show (out of sample) | Status |
+|---|---|---|---|
+| **Calm Trend** | Low risk, directional | The default state, selected on 77% of days. Trailing volatility 16.5%, next-month volatility 17.6%. | Experimental |
+| **Volatile Trend** | High energy, directional | Not distinguishable from Calm Trend: trailing volatility 16.2% against 16.5%, and higher on only four of nine assets. | Experimental |
+| **Chop** | Low energy, directionless | Selected on at most 1.4% of days on every asset. | Experimental |
+| **Risk-Off** | High risk, defensive | Trailing volatility 37.2%, 60-day return −6.8%. Next-month volatility is above Calm Trend on all nine assets, and a 5% drawdown follows within a month on 29% of days against 20%. | **Validated** |
+
+Starting centroids are in [`config/default.yaml`](config/default.yaml). The output column `risk_state` (`RISK_OFF` or `NOT_RISK_OFF`) is the supported two-state view. Per-asset profiles: [docs/validation/v2_regime_profile.csv](docs/validation/v2_regime_profile.csv).
 
 ---
 
@@ -340,7 +304,7 @@ risk:
 
 ## Testing
 
-**368 tests** across **23 test files** — 95% coverage (90% minimum enforced in CI).
+**373 tests** across **23 test files** — 95% coverage (90% minimum enforced in CI).
 
 ```bash
 make test            # run full suite

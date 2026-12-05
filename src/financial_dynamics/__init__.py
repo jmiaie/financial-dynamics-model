@@ -10,7 +10,13 @@ from financial_dynamics.config import PipelineConfig
 from financial_dynamics.data_loader import fetch_multi_asset, fetch_ohlcv
 from financial_dynamics.forecasting import RegimeForecast
 from financial_dynamics.pipeline import FinancialDynamicsPipeline
-from financial_dynamics.risk_status import RiskStatus, risk_off_spans, risk_status
+from financial_dynamics.risk_status import (
+    RiskStatus,
+    describe_risk_signal,
+    risk_off_spans,
+    risk_signals,
+    risk_status,
+)
 from financial_dynamics.signals import Signal, SignalDetector, SignalType
 from financial_dynamics.types import (
     NUM_REGIMES,
@@ -62,8 +68,10 @@ __all__ = [
     "build_phase_space_3d",
     "build_regime_vol_map",
     "calibrate_unsupervised",
+    "describe_risk_signal",
     "fetch_multi_asset",
     "fetch_ohlcv",
     "risk_off_spans",
+    "risk_signals",
     "risk_status",
 ]
