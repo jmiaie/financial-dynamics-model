@@ -1,13 +1,17 @@
 # Streamlit App — Quick Start
 
+Local runbook and honest deploy constraints: [docs/DEMO.md](docs/DEMO.md).
+
 ## Run Locally (60 seconds)
 
+From the root of this checkout (there is no fixed `/home/user/Ominnow_private` path):
+
 ```bash
-cd /home/user/Ominnow_private
+pip install -e ".[dashboard]"
 streamlit run app.py
 ```
 
-Opens at `http://localhost:8501`
+Opens at `http://localhost:8501`. Live tickers need outbound HTTPS to Yahoo Finance. If that fetch fails, `app.py` warns and substitutes a seeded synthetic OHLCV series so the dashboard still renders. Label that view as synthetic when you show it.
 
 ---
 
@@ -35,24 +39,18 @@ Opens at `http://localhost:8501`
 
 ---
 
-## Deploy to Streamlit Cloud (FREE, 2 minutes)
+## Deploy to Streamlit Cloud
 
-1. **Push code to GitHub:**
-   ```bash
-   git push origin main
-   ```
-   (or your current branch)
+The hosted client demo is the **public** repo, not this private one:
 
-2. **Go to** [share.streamlit.io](https://share.streamlit.io)
+- Repository: `jmiaie/financial-dynamics-model`
+- Branch: `main`
+- Main file: `app.py`
+- Existing app URL (if still connected): https://financial-dynamics-model.streamlit.app
 
-3. **Click "New App"**
-   - Repository: `jmiaie/financial-dynamics-model`
-   - Branch: `main`
-   - Main file path: `app.py`
+Streamlit Cloud does not deploy `jmiaie/Ominnow_private` unless that private repo is explicitly shared with the Streamlit account. Do **not** `git push` this private `main` and expect a safe public update: private `main` is wired to force-mirror onto the public repo, and the two trees have diverged. See [docs/DEMO.md](docs/DEMO.md) and [docs/PUBLIC-EXPORT.md](docs/PUBLIC-EXPORT.md).
 
-4. **Click Deploy**
-
-Your app is live! Share the URL with anyone. It's public and free.
+Cloud shared IPs are often rate-limited by Yahoo Finance. The app falls back to synthetic data and says so. That is a demo, not a live market feed.
 
 ---
 
@@ -137,8 +135,8 @@ Edit any parameter, reload the app, and re-run to see impact.
 
 ## Next Steps
 
-1. **Test locally:** `streamlit run app.py`
-2. **Deploy to Streamlit Cloud:** [share.streamlit.io](https://share.streamlit.io)
+1. **Test locally:** `streamlit run app.py` from this repo root
+2. **Hosted demo:** public repo only — [docs/DEMO.md](docs/DEMO.md)
 
 ---
 

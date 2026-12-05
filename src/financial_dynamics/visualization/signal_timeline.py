@@ -54,6 +54,15 @@ _SIGNAL_Y: dict[SignalType, int] = {
     SignalType.REGIME_STABILIZED: 0,
 }
 
+
+def _signal_row_position(signal: Signal, total_rows: int) -> int | None:
+    """Convert detector bar indices to zero-based DataFrame row positions."""
+    row_pos = signal.bar_index - 1
+    if 0 <= row_pos < total_rows:
+        return row_pos
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Matplotlib
 # ---------------------------------------------------------------------------
@@ -116,10 +125,11 @@ def build_signal_timeline(
 
     # Overlay signal markers on panel 1.
     for sig in signals:
-        if 0 <= sig.bar_index < len(results):
-            x = results.index[sig.bar_index]
+        row_pos = _signal_row_position(sig, len(results))
+        if row_pos is not None:
+            x = results.index[row_pos]
             if has_vol:
-                y = float(results["feat_volatility"].iloc[sig.bar_index])
+                y = float(results["feat_volatility"].iloc[row_pos])
             else:
                 y = 0.0
             ax_price.scatter(
@@ -156,8 +166,9 @@ def build_signal_timeline(
         colors = []
         sizes = []
         for sig in signals:
-            if 0 <= sig.bar_index < len(results):
-                xs.append(results.index[sig.bar_index])
+            row_pos = _signal_row_position(sig, len(results))
+            if row_pos is not None:
+                xs.append(results.index[row_pos])
                 ys.append(_SIGNAL_Y[sig.signal_type])
                 colors.append(SIGNAL_COLORS[sig.signal_type])
                 # Size proportional to confidence (clamp to a visible range).
@@ -226,13 +237,20 @@ def build_signal_timeline_plotly(
 
     for stype in SignalType:
         filtered = [
-            s for s in signals if s.signal_type == stype and 0 <= s.bar_index < len(results)
+            s
+            for s in signals
+            if s.signal_type == stype and _signal_row_position(s, len(results)) is not None
         ]
         if not filtered:
             continue
-        xs = [results.index[s.bar_index] for s in filtered]
+        row_positions = [_signal_row_position(s, len(results)) for s in filtered]
+        xs = [results.index[row_pos] for row_pos in row_positions if row_pos is not None]
         if has_vol:
-            ys = [float(results["feat_volatility"].iloc[s.bar_index]) for s in filtered]
+            ys = [
+                float(results["feat_volatility"].iloc[row_pos])
+                for row_pos in row_positions
+                if row_pos is not None
+            ]
         else:
             ys = [0.0] * len(filtered)
 
@@ -272,11 +290,14 @@ def build_signal_timeline_plotly(
 
     for stype in SignalType:
         filtered = [
-            s for s in signals if s.signal_type == stype and 0 <= s.bar_index < len(results)
+            s
+            for s in signals
+            if s.signal_type == stype and _signal_row_position(s, len(results)) is not None
         ]
         if not filtered:
             continue
-        xs = [results.index[s.bar_index] for s in filtered]
+        row_positions = [_signal_row_position(s, len(results)) for s in filtered]
+        xs = [results.index[row_pos] for row_pos in row_positions if row_pos is not None]
         ys = [_SIGNAL_Y[stype]] * len(filtered)
         sizes = [8 + 16 * min(max(s.confidence, 0.0), 1.0) for s in filtered]
 

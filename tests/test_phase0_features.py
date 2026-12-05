@@ -5,9 +5,13 @@ import pandas as pd
 import pytest
 
 from financial_dynamics.config import FeatureConfig
-from financial_dynamics.phase0_features.feature_engine import FeatureEngine
+from financial_dynamics.phase0_features.feature_engine import (
+    FeatureEngine,
+    _align_price_history,
+)
 from financial_dynamics.phase0_features.indicators import (
     compute_correlation_stress,
+    compute_cross_asset_stress,
     compute_drawdown_pressure,
     compute_ewma_volatility,
     compute_shock_intensity,
@@ -164,3 +168,199 @@ class TestFeatureEngine:
         )
         engine = FeatureEngine(config)
         assert engine.warmup_bars == 61
+
+    def test_buffer_grows_when_lookback_increases(self):
+        """A full buffer must expand after the lookback grows, then classify."""
+        rng = np.random.default_rng(7)
+        prices = 100 * np.exp(np.cumsum(rng.normal(0.0005, 0.01, 120)))
+        engine = FeatureEngine()
+        assert engine._close_buffer.maxlen == 70
+
+        for price in prices[:80]:
+            engine.update(
+                BarState(
+                    ohlcv={
+                        "open": price,
+                        "high": price,
+                        "low": price,
+                        "close": price,
+                        "volume": 1,
+                    }
+                )
+            )
+        assert len(engine._close_buffer) == 70
+
+        engine.config.drawdown_window = 90
+        assert engine.warmup_bars == 91
+        last = None
+        for price in prices[80:]:
+            last = BarState(
+                ohlcv={
+                    "open": price,
+                    "high": price,
+                    "low": price,
+                    "close": price,
+                    "volume": 1,
+                }
+            )
+            engine.update(last)
+
+        assert engine._close_buffer.maxlen == 100
+        assert len(engine._close_buffer) == 100
+        assert last is not None
+        assert last.features is not None
+
+    def test_zero_close_is_left_out_of_the_lookback(self):
+        """Zero must not be stored; the following bar still produces features."""
+        engine = FeatureEngine()
+        n = engine.warmup_bars + 5
+        prices = np.linspace(100.0, 120.0, n)
+        bad = engine.warmup_bars
+        last = None
+        for i, price in enumerate(prices):
+            close = 0.0 if i == bad else float(price)
+            state = BarState(
+                ohlcv={
+                    "close": close,
+                    "ref_SPY_close": float(price) * 0.5,
+                }
+            )
+            engine.update(state)
+            last = state
+            if i == bad:
+                assert state.features is None
+        assert last is not None
+        assert last.features is not None
+        assert np.isfinite(last.features.to_array()).all()
+        assert 0.0 not in engine._close_buffer
+        assert len(engine._ref_buffers["ref_SPY_close"]) == len(engine._close_buffer)
+
+    def test_zero_ref_is_carried_forward(self):
+        """A zero reference is replaced with the previous price, not appended."""
+        engine = FeatureEngine()
+        n = engine.warmup_bars + 5
+        prices = np.linspace(100.0, 120.0, n)
+        bad = engine.warmup_bars
+        last = None
+        for i, price in enumerate(prices):
+            ref = 0.0 if i == bad else float(price) * 0.5
+            state = BarState(ohlcv={"close": float(price), "ref_SPY_close": ref})
+            engine.update(state)
+            last = state
+        assert last is not None
+        assert last.features is not None
+        ref_buf = list(engine._ref_buffers["ref_SPY_close"])
+        assert 0.0 not in ref_buf
+        assert len(ref_buf) == len(engine._close_buffer)
+        assert ref_buf[bad] == pytest.approx(float(prices[bad - 1]) * 0.5)
+
+    def test_late_reference_is_right_aligned(self):
+        """A shorter ref buffer must still score the current bar.
+
+        Left-aligning on a fresh RangeIndex makes the latest primary return
+        miss its reference, so correlation stress is NaN and the bar is dropped.
+        """
+        engine = FeatureEngine()
+        n = engine._buffer_capacity() + 20
+        lead = 25
+        t = np.linspace(0.0, 6.0 * np.pi, n)
+        prices = 100.0 + np.linspace(0.0, 20.0, n) + np.sin(t)
+        caught_gap = False
+        for i, price in enumerate(prices):
+            ref: float | None = None if i < lead else float(prices[i]) * 0.5
+            state = BarState(
+                ohlcv={
+                    "close": float(price),
+                    "ref_TLT_close": np.nan if ref is None else ref,
+                }
+            )
+            engine.update(state)
+            buf = engine._ref_buffers.get("ref_TLT_close")
+            if buf is None:
+                continue
+            if not (len(buf) >= engine.warmup_bars and len(buf) < len(engine._close_buffer)):
+                continue
+            caught_gap = True
+            close_values = list(engine._close_buffer)
+            ref_values = list(buf)
+            window = engine.config.correlation_window
+            unaligned = compute_cross_asset_stress(
+                pd.Series(close_values).pct_change().dropna(),
+                {"ref": pd.Series(ref_values).pct_change().dropna()},
+                window,
+            ).iloc[-1]
+            aligned = compute_cross_asset_stress(
+                pd.Series(close_values).pct_change().dropna(),
+                {"ref": _align_price_history(ref_values, len(close_values)).pct_change().dropna()},
+                window,
+            ).iloc[-1]
+            assert not np.isfinite(unaligned)
+            assert np.isfinite(aligned)
+            assert state.features is not None
+            assert np.isfinite(state.features.to_array()).all()
+        assert caught_gap
+
+    def test_all_nan_closes_do_not_indexerror(self):
+        """NaN prices after warmup used to hit iloc[-1] on an empty returns series."""
+        engine = FeatureEngine()
+        last_state = None
+        for _ in range(engine.warmup_bars + 5):
+            state = BarState(ohlcv={"close": float("nan")})
+            engine.update(state)
+            last_state = state
+        assert last_state is not None
+        assert last_state.features is None
+
+    def test_flat_reference_does_not_blank_features(self):
+        """A reference that stops moving has an undefined correlation.
+
+        A halted or forward-filled reference has zero variance, so the rolling
+        correlation is NaN. Each bar was then dropped for as long as the
+        reference stayed flat, which is forever for a delisted reference.
+        """
+        engine = FeatureEngine()
+        n = engine.warmup_bars + 60
+        t = np.linspace(0.0, 6.0 * np.pi, n)
+        prices = 100.0 + np.linspace(0.0, 20.0, n) + np.sin(t)
+        stop = engine.warmup_bars + 10
+        blanks = 0
+        for i, price in enumerate(prices):
+            ref = float(prices[i]) * 0.5 if i < stop else np.nan
+            state = BarState(ohlcv={"close": float(price), "ref_TLT_close": ref})
+            engine.update(state)
+            if i >= engine.warmup_bars and state.features is None:
+                blanks += 1
+        assert blanks == 0
+        assert state.features is not None
+        assert np.isfinite(state.features.to_array()).all()
+
+    def test_absent_reference_key_keeps_buffers_aligned(self):
+        """A bar without the ref key must carry the reference forward.
+
+        Appending nothing leaves the ref buffer one bar behind the closes.
+        Right-aligning it then pairs every older reference price with the
+        wrong close until the buffer is cleared.
+        """
+        n = FeatureEngine()._buffer_capacity() + 40
+        t = np.linspace(0.0, 6.0 * np.pi, n)
+        prices = 100.0 + np.linspace(0.0, 20.0, n) + np.sin(t)
+        refs = 50.0 + np.cos(t * 0.7) * 3.0
+        gap = n // 2
+
+        def run(missing: str) -> list[float | None]:
+            engine = FeatureEngine()
+            out: list[float | None] = []
+            for i, price in enumerate(prices):
+                bar: dict[str, float] = {"close": float(price), "ref_TLT_close": float(refs[i])}
+                if i == gap:
+                    if missing == "absent":
+                        del bar["ref_TLT_close"]
+                    else:
+                        bar["ref_TLT_close"] = float("nan")
+                state = BarState(ohlcv=bar)
+                engine.update(state)
+                out.append(None if state.features is None else state.features.correlation_stress)
+                assert len(engine._ref_buffers["ref_TLT_close"]) == len(engine._close_buffer)
+            return out
+
+        assert run("absent") == run("nan")

@@ -75,14 +75,6 @@ class TestForecastHorizon:
             forecast.horizon_probabilities[2].probs, posterior @ tm @ tm @ tm
         )
 
-    def test_current_regime_is_final_regime(self, synthetic_ohlcv):
-        df, _ = synthetic_ohlcv
-        pipeline = FinancialDynamicsPipeline()
-        results = pipeline.run(df)
-        forecast = pipeline.forecast()
-        assert forecast is not None
-        assert forecast.current_regime.name == results["risk_adjusted_regime"].dropna().iloc[-1]
-
     def test_reset_clears_forecast_state(self, synthetic_ohlcv):
         df, _ = synthetic_ohlcv
         pipeline = FinancialDynamicsPipeline()

@@ -15,14 +15,9 @@ Opens at `http://localhost:8501`
 
 Deploy the app on Streamlit Cloud, then point `fdm.micapai.com` to it via Porkbun DNS.
 
-### Step 1: Push to Public Repo
+### Step 1: Update the Public Repo
 
-```bash
-# From your local machine (not cloud IDE)
-cd Ominnow_private
-git remote add public https://github.com/jmiaie/financial-dynamics-model.git
-git push public claude/financial-dynamics-model-fnA1n:main --force
-```
+Do **not** force-push this private repo onto `jmiaie/financial-dynamics-model`. The trees have diverged, and the old local force-push helper script has been removed. Ship changes to the public repo as a normal PR there; see [docs/PUBLIC-EXPORT.md](docs/PUBLIC-EXPORT.md).
 
 ### Step 2: Deploy on Streamlit Cloud
 

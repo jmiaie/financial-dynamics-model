@@ -18,6 +18,7 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Patch
 
 from financial_dynamics.types import REGIME_NAMES, Regime
+from financial_dynamics.visualization._utils import dropna_required
 from financial_dynamics.visualization.phase_space import REGIME_COLORS
 
 if TYPE_CHECKING:
@@ -46,7 +47,7 @@ def build_regime_vol_map(
     fig, axes = plt.subplots(2, 2, figsize=(16, 12))
     fig.suptitle("Regime–Volatility Map", fontsize=16, y=0.98)
 
-    valid = results.dropna(subset=["risk_adjusted_regime", "feat_volatility"])
+    valid = dropna_required(results, ["risk_adjusted_regime", "feat_volatility"])
     if len(valid) < 10:
         for ax in axes.flat:
             ax.text(0.5, 0.5, "Insufficient data", ha="center", va="center", transform=ax.transAxes)
@@ -252,7 +253,7 @@ def build_regime_vol_map_plotly(
     """
     import plotly.graph_objects as go
 
-    valid = results.dropna(subset=["risk_adjusted_regime", "feat_volatility"])
+    valid = dropna_required(results, ["risk_adjusted_regime", "feat_volatility"])
     figures: dict[str, go.Figure] = {}
 
     if len(valid) < 10:

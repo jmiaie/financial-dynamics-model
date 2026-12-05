@@ -36,6 +36,24 @@
 
 ---
 
+## Relationship to the public library
+
+**Ominnow** (this private repository, `jmiaie/Ominnow_private`) is the private Streamlit sibling of the public library **[financial-dynamics-model](https://github.com/jmiaie/financial-dynamics-model)**.
+
+| | |
+|---|---|
+| Public library | [jmiaie/financial-dynamics-model](https://github.com/jmiaie/financial-dynamics-model) — installable package `financial-dynamics`, client-facing repo, Streamlit Cloud app |
+| This repo | Same package lineage, used for private dashboard iteration. Package version here is **1.2.1**. Public `main` is **1.1.0** and also holds a historical-regime research pack that is **not** in this tree |
+| Streamlit surface | This checkout adds regime-duration and signal-timeline charts on top of the shared dashboard. Those modules are not on public `main` yet |
+| How to run a demo | [docs/DEMO.md](docs/DEMO.md) |
+| What could move public later | [docs/PUBLIC-EXPORT.md](docs/PUBLIC-EXPORT.md) |
+
+This section does not add performance, accuracy, or backtest claims. Figures already printed above are unchanged historical README copy and are not re-validated here.
+
+**Do not force-push this private `main` onto the public repo.** The force-mirror workflow was removed in #45 and the local force-push helper script has been removed too. The trees have diverged, so a mirror would overwrite public files that exist only on `financial-dynamics-model`.
+
+---
+
 ## Validation Status
 
 Read this before relying on the output.
@@ -48,6 +66,8 @@ Read this before relying on the output.
 Reproduce the numbers with `python scripts/run_benchmark.py` and `python scripts/run_calibration.py`.
 
 > **Not investment advice.** This is research software. Regime labels, forecasts and signals are model output, provided as is, with no warranty of accuracy. Do not use them as the sole basis for any trading or investment decision.
+
+---
 
 ## Why Financial Dynamics?
 
@@ -539,7 +559,9 @@ See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for Porkbun DNS + Streamlit Cloud
 | Resource | Description |
 |----------|-------------|
 | [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) | Streamlit Cloud, Docker, custom domain |
-| [STREAMLIT_QUICK_START.md](STREAMLIT_QUICK_START.md) | Run the dashboard locally |
+| [docs/DEMO.md](docs/DEMO.md) | Local demo and deploy constraints |
+| [docs/PUBLIC-EXPORT.md](docs/PUBLIC-EXPORT.md) | What may move to the public repo later |
+| [STREAMLIT_QUICK_START.md](STREAMLIT_QUICK_START.md) | Dashboard feature tour |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, code style, architecture |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes and version history |
 | [config/default.yaml](config/default.yaml) | All tunable parameters |

@@ -119,6 +119,26 @@ class TestPipelineForecast:
         assert forecast is not None
         assert len(forecast.horizon_probabilities) == 5
 
+    def test_forecast_starts_from_latest_posterior(self, synthetic_ohlcv):
+        df, _ = synthetic_ohlcv
+        pipeline = FinancialDynamicsPipeline()
+        latest_state = None
+        for _, row in df.iterrows():
+            latest_state = pipeline.step(row.to_dict())
+
+        assert latest_state is not None
+        assert latest_state.posterior_probabilities is not None
+        forecast = pipeline.forecast(horizon=1)
+        assert forecast is not None
+
+        latest_probs = latest_state.posterior_probabilities.probs
+        transition_matrix = pipeline.get_state_report()["transition_matrix"]
+        np.testing.assert_allclose(forecast.current_probabilities.probs, latest_probs)
+        np.testing.assert_allclose(
+            forecast.horizon_probabilities[0].probs,
+            latest_probs @ transition_matrix,
+        )
+
     def test_forecast_before_warmup_returns_none(self):
         pipeline = FinancialDynamicsPipeline()
         assert pipeline.forecast() is None
