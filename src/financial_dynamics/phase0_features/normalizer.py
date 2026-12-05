@@ -30,6 +30,13 @@ class FeatureNormalizer:
         self.window = config.normalization_window
         self.weights = np.array(config.feature_weights, dtype=float)
         self._history: list[np.ndarray] = []
+        # Running statistics for full-history mode, so memory stays constant
+        # however long the stream runs.
+        self._count = 0
+        self._sum = np.zeros(len(self.weights))
+        self._sumsq = np.zeros(len(self.weights))
+        self._min = np.full(len(self.weights), np.inf)
+        self._max = np.full(len(self.weights), -np.inf)
 
     def update(self, raw_features: np.ndarray) -> np.ndarray:
         """Add a new observation and return the normalized feature vector.
@@ -40,8 +47,11 @@ class FeatureNormalizer:
         Returns:
             shape (5,) normalized and weighted feature vector in [0, 1].
         """
+        if self.window is None:
+            return self._update_full_history(raw_features)
+
         self._history.append(raw_features.copy())
-        if self.window is not None and len(self._history) > self.window:
+        if len(self._history) > self.window:
             self._history = self._history[-self.window :]
 
         if len(self._history) < 2:
@@ -53,6 +63,30 @@ class FeatureNormalizer:
             normalized = self._zscore_normalize(raw_features, history)
         else:
             normalized = self._minmax_normalize(raw_features, history)
+
+        return normalized * self.weights
+
+    def _update_full_history(self, x: np.ndarray) -> np.ndarray:
+        """Normalize against every observation seen so far, including this one."""
+        self._count += 1
+        self._sum += x
+        self._sumsq += x * x
+        self._min = np.minimum(self._min, x)
+        self._max = np.maximum(self._max, x)
+
+        if self._count < 2:
+            return np.clip(x, 0.0, 1.0) * self.weights
+
+        if self.method == "zscore":
+            mean = self._sum / self._count
+            variance = np.maximum(self._sumsq / self._count - mean * mean, 0.0)
+            std = np.sqrt(variance)
+            std = np.where(std < 1e-10, 1.0, std)
+            normalized = 1.0 / (1.0 + np.exp(-(x - mean) / std))
+        else:
+            range_ = self._max - self._min
+            range_ = np.where(range_ < 1e-10, 1.0, range_)
+            normalized = np.clip((x - self._min) / range_, 0.0, 1.0)
 
         return normalized * self.weights
 
@@ -74,3 +108,8 @@ class FeatureNormalizer:
 
     def reset(self) -> None:
         self._history.clear()
+        self._count = 0
+        self._sum[:] = 0.0
+        self._sumsq[:] = 0.0
+        self._min[:] = np.inf
+        self._max[:] = -np.inf

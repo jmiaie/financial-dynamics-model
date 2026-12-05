@@ -70,53 +70,30 @@ def load_history(symbol: str, start: str, end: str, cache_dir: Path | None) -> p
     return df
 
 
+def add_references(
+    df: pd.DataFrame, references: list[str], start: str, end: str, cache_dir: Path | None
+) -> pd.DataFrame:
+    """Attach reference-asset closes as ref_*_close columns, matched by session date."""
+    out = df.copy()
+    for ref in references:
+        ref_close = load_history(ref, start, end, cache_dir)["close"]
+        out[f"ref_{ref.replace('^', '')}_close"] = ref_close.reindex(out.index, method="ffill")
+    return out
+
+
 # -------------------------------------------------------------------- classifiers
 
 
 def pipeline_labels(df: pd.DataFrame, config: PipelineConfig) -> pd.DataFrame:
-    """Run the pipeline once and derive the three label series under test.
+    """Run the pipeline once and return the two label series under test.
 
     final      risk_adjusted_regime, the pipeline's published output
     stabilized stabilized_regime, the output of the smoothing phase
-    latched    stabilized_regime with a held Risk-Off state: entered when the
-               stressor confirmation fires, left after five quiet bars
     """
     results = FinancialDynamicsPipeline(config).run(df)
     out = pd.DataFrame(index=df.index)
     out["final"] = results["risk_adjusted_regime"]
     out["stabilized"] = results["stabilized_regime"]
-
-    confirmed = results["risk_overlays"].map(
-        lambda o: bool(o.get("riskoff_confirmed")) if isinstance(o, dict) else False
-    )
-    p_riskoff = results[f"post_prob_{Regime.RISK_OFF.name}"]
-    non_riskoff = [f"post_prob_{r.name}" for r in Regime if r is not Regime.RISK_OFF]
-    classified = results[non_riskoff].dropna()
-    fallback = (
-        classified.idxmax(axis=1).str.replace("post_prob_", "", regex=False).reindex(results.index)
-    )
-
-    latched: list[str | None] = []
-    held, quiet = False, 0
-    for stab, conf, p_ro, alt in zip(
-        results["stabilized_regime"], confirmed, p_riskoff, fallback, strict=True
-    ):
-        if not isinstance(stab, str):
-            latched.append(None)
-            continue
-        if conf and p_ro > 0.2:
-            held, quiet = True, 0
-        elif held:
-            quiet += 1
-            if quiet >= 5 and stab != Regime.RISK_OFF.name:
-                held = False
-        if held:
-            latched.append(Regime.RISK_OFF.name)
-        elif stab == Regime.RISK_OFF.name:
-            latched.append(alt)
-        else:
-            latched.append(stab)
-    out["latched"] = latched
     return out
 
 
@@ -272,7 +249,6 @@ def validate_symbol(
     candidates: list[tuple[str, pd.Series, str]] = [
         ("pipeline_final", pipe["final"], Regime.RISK_OFF.name),
         ("pipeline_stabilized", pipe["stabilized"], Regime.RISK_OFF.name),
-        ("pipeline_latched", pipe["latched"], Regime.RISK_OFF.name),
         ("vol_quartile", vol_quartile_labels(returns), "Q4"),
         ("hmm_4state", hmm, hmm_risk),
     ]
@@ -323,6 +299,12 @@ def main() -> None:
         action="store_true",
         help="Fit centroids to each asset's training window (no labels) before scoring",
     )
+    parser.add_argument(
+        "--references",
+        nargs="*",
+        default=[],
+        help="Reference symbols for the cross-asset correlation feature (e.g. ^VIX HYG)",
+    )
     parser.add_argument("--cache-dir", default=None, help="Directory for cached price history")
     parser.add_argument("--out", default="validation_results", help="Directory for CSV output")
     args = parser.parse_args()
@@ -335,6 +317,9 @@ def main() -> None:
     tables = []
     for symbol in args.symbols:
         df = load_history(symbol, args.start, args.end, cache_dir)
+        refs = [r for r in args.references if r != symbol]
+        if refs:
+            df = add_references(df, refs, args.start, args.end, cache_dir)
         print(f"{symbol}: {len(df)} bars {df.index[0].date()} to {df.index[-1].date()}", flush=True)
         tables.append(
             validate_symbol(symbol, df, PipelineConfig.from_yaml(config_path), args.calibrate)

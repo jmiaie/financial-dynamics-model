@@ -18,7 +18,7 @@ class FeatureConfig:
     shock_threshold: float = 2.0
     normalization_method: str = "zscore"  # "zscore" or "minmax"
     # Bars of history each feature is normalized against; None uses all history seen so far.
-    normalization_window: int | None = 252
+    normalization_window: int | None = None
     feature_weights: list[float] = field(default_factory=lambda: [1.0, 1.0, 1.0, 1.0, 1.0])
     reference_symbols: list[str] = field(default_factory=list)
 
@@ -26,12 +26,15 @@ class FeatureConfig:
 @dataclass
 class RegimeConfig:
     temperature: float = 1.0
+    # Fitted without labels on the pooled 2004-2013 training windows of nine
+    # liquid assets, using full-history normalization (see docs/VALIDATION.md).
+    # Order: volatility, trend, drawdown, correlation stress, shock.
     centroids: dict[str, list[float]] = field(
         default_factory=lambda: {
-            "CALM_TREND": [0.1, 0.8, 0.05, 0.1, 0.1],
-            "VOLATILE_TREND": [0.8, 0.7, 0.3, 0.5, 0.6],
-            "CHOP": [0.4, 0.2, 0.15, 0.3, 0.3],
-            "RISK_OFF": [0.9, 0.3, 0.8, 0.9, 0.9],
+            "CALM_TREND": [0.41, 0.44, 0.41, 0.41, 0.36],
+            "VOLATILE_TREND": [0.41, 0.44, 0.38, 0.80, 0.39],
+            "CHOP": [0.46, 0.43, 0.42, 0.44, 0.74],
+            "RISK_OFF": [0.81, 0.66, 0.76, 0.47, 0.50],
         }
     )
 
@@ -59,6 +62,14 @@ class RiskConfig:
     overextension_decay: float = 0.02
     chop_penalty_window: int = 30
     chop_penalty_factor: float = 0.1
+    # How the final label is derived from the stabilized regime:
+    #   "held"    - the stabilized regime, with Risk-Off entered as soon as the
+    #               stressors confirm it and held until they have been quiet
+    #   "overlay" - the pre-2.0 behaviour: re-derived each bar from the
+    #               posterior after overextension and chop penalties
+    label_mode: str = "held"
+    riskoff_entry_probability: float = 0.2
+    riskoff_release_bars: int = 5
 
 
 @dataclass

@@ -213,6 +213,7 @@ class TestUnsupervisedCalibration:
 
         df, _ = synthetic_ohlcv
         base = PipelineConfig()
+        base.features.normalization_window = 252
         original = {k: list(v) for k, v in base.regimes.centroids.items()}
 
         config = calibrate_unsupervised(df, base)
@@ -239,7 +240,8 @@ class TestExpandingNormalization:
             out = expanding.update(x)
             windowed.update(x)
 
-        assert len(expanding._history) == 100
+        assert expanding._count == 100
+        assert expanding._history == []  # constant memory in full-history mode
         assert len(windowed._history) == 20
         assert ((out >= 0) & (out <= 1)).all()
 
@@ -256,6 +258,39 @@ class TestExpandingNormalization:
 
         restored = load_state(tmp_path / "state.json")
         assert restored.config.features.normalization_window is None
-        assert len(restored._feature_engine.normalizer._history) == len(
-            pipeline._feature_engine.normalizer._history
+        assert (
+            restored._feature_engine.normalizer._count == pipeline._feature_engine.normalizer._count
         )
+
+    def test_resumed_pipeline_matches_uninterrupted(self, synthetic_ohlcv, tmp_path):
+        from financial_dynamics.persistence import load_state, save_state
+        from financial_dynamics.pipeline import FinancialDynamicsPipeline
+
+        df, _ = synthetic_ohlcv
+        split = 150
+        whole = FinancialDynamicsPipeline()
+        expected = [whole.step(row.to_dict()) for _, row in df.iterrows()][split:]
+
+        first = FinancialDynamicsPipeline()
+        for _, row in df.iloc[:split].iterrows():
+            first.step(row.to_dict())
+        save_state(first, tmp_path / "state.json")
+        resumed = load_state(tmp_path / "state.json")
+
+        for want, (_, row) in zip(expected, df.iloc[split:].iterrows(), strict=True):
+            got = resumed.step(row.to_dict())
+            assert got.risk_adjusted_regime == want.risk_adjusted_regime
+            np.testing.assert_allclose(got.features.to_array(), want.features.to_array())
+
+    def test_matches_batch_statistics(self):
+        from financial_dynamics.config import FeatureConfig
+        from financial_dynamics.phase0_features.normalizer import FeatureNormalizer
+
+        rng = np.random.default_rng(1)
+        data = rng.normal(size=(300, 5))
+        normalizer = FeatureNormalizer(FeatureConfig(normalization_window=None))
+        for row in data:
+            out = normalizer.update(row)
+
+        z = (data[-1] - data.mean(axis=0)) / data.std(axis=0)
+        np.testing.assert_allclose(out, 1.0 / (1.0 + np.exp(-z)), rtol=1e-9)
