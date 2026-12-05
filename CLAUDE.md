@@ -61,5 +61,4 @@ src/financial_dynamics/
 
 ## Branches
 
-- `main` — stable. Does **not** mirror to public repo `jmiaie/financial-dynamics-model` (mirror workflow and the local force-push helper script removed; never force-push to public)
-- `claude/financial-dynamics-model-fnA1n` — active development branch
+- `main` — stable; releases are cut from it by publishing a GitHub release whose tag matches `__version__` (see `.github/workflows/publish.yml`)
