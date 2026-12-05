@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-05
+
+### Added
+
+- **Real-data validation** — `scripts/run_real_data_validation.py` scores the regime labels out of sample on real market history against a trailing-volatility quartile and a forward-filtered hidden Markov model. Results and method are in `docs/VALIDATION.md`.
+- **Label-free calibration** — `calibrate_unsupervised(df)` fits centroids to an asset's own history by clustering its feature vectors, with no ground-truth labels. `fit_centroids_unsupervised` exposes the fitting step.
+- **Full-history normalization** — `features.normalization_window: null` normalizes features against all history seen so far instead of a trailing window, which keeps the level of volatility in the features.
+- `research` extra with the dependencies the validation script needs.
+
+### Changed
+
+- README reports the real-data results and recommends calibrating before use on real data. Defaults are unchanged.
+- Test count: 316 → 352 across 23 test files, 95% coverage (includes tests merged from main).
+
 ## [1.2.1] - 2026-12-04
 
 Audit release. No change to how regimes are classified.
@@ -106,6 +120,7 @@ Audit release. No change to how regimes are classified.
 - **Multi-language Documentation** — English, Chinese, Japanese, Korean, Spanish, Portuguese
 - **CI/CD** — GitHub Actions for testing (Python 3.10-3.13), linting, build verification, automated PyPI publishing
 
+[1.3.0]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jmiaie/financial-dynamics-model/compare/v1.0.0...v1.1.0

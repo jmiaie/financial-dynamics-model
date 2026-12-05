@@ -8,9 +8,9 @@
 [![Python](https://img.shields.io/pypi/pyversions/financial-dynamics?style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![CI](https://img.shields.io/github/actions/workflow/status/jmiaie/financial-dynamics-model/ci.yml?style=flat-square&label=CI)](https://github.com/jmiaie/financial-dynamics-model/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0d7377.svg?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-316%20passed-0d7377?style=flat-square)](#testing)
+[![Tests](https://img.shields.io/badge/tests-352%20passed-0d7377?style=flat-square)](#testing)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
-[![Coverage](https://img.shields.io/badge/coverage-94%25-0d7377?style=flat-square)](#testing)
+[![Coverage](https://img.shields.io/badge/coverage-95%25-0d7377?style=flat-square)](#testing)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
 [![Streamlit](https://img.shields.io/badge/demo-live-0d7377?style=flat-square&logo=streamlit)](https://financial-dynamics-model.streamlit.app)
 
@@ -25,7 +25,7 @@
 <table>
 <tr>
 <td align="center"><strong>80.6%</strong><br><sub>In-sample accuracy<br>(synthetic data)</sub></td>
-<td align="center"><strong>316</strong><br><sub>Unit Tests</sub></td>
+<td align="center"><strong>352</strong><br><sub>Unit Tests</sub></td>
 <td align="center"><strong>5</strong><br><sub>Pipeline Phases</sub></td>
 <td align="center"><strong>4</strong><br><sub>Market Regimes</sub></td>
 <td align="center"><strong>12</strong><br><sub>3D Viz Layers</sub></td>
@@ -43,7 +43,7 @@
 | | |
 |---|---|
 | Public library | [jmiaie/financial-dynamics-model](https://github.com/jmiaie/financial-dynamics-model) — installable package `financial-dynamics`, client-facing repo, Streamlit Cloud app |
-| This repo | Same package lineage, used for private dashboard iteration. Package version here is **1.2.1**. Public `main` is **1.1.0** and also holds a historical-regime research pack that is **not** in this tree |
+| This repo | Same package lineage, used for private dashboard iteration. Package version here is **1.3.0**. Public `main` is **1.1.0** and also holds a historical-regime research pack that is **not** in this tree |
 | Streamlit surface | This checkout adds regime-duration and signal-timeline charts on top of the shared dashboard. Those modules are not on public `main` yet |
 | How to run a demo | [docs/DEMO.md](docs/DEMO.md) |
 | What could move public later | [docs/PUBLIC-EXPORT.md](docs/PUBLIC-EXPORT.md) |
@@ -61,9 +61,18 @@ Read this before relying on the output.
 - **The 80.6% figure is in-sample.** It is the accuracy on one 240-bar synthetic series after fitting centroids to that same series' labels. It is not a forecast of real-market performance.
 - **Out of sample it does not hold up yet.** The same calibrated configuration scores about 58% on fresh synthetic series of the same shape and about 36% on four-cycle series; a volatility-quartile baseline scores about 59% on both. With the default configuration the pipeline averages about 55%.
 - **The final regime label is noisy.** `risk_adjusted_regime` changes roughly ten times more often than the true regime in synthetic tests, because the risk overlays re-derive the label from per-bar probabilities. `stabilized_regime` is the smooth series.
-- **No validation on real market data has been published.** There are no ground-truth regime labels for real markets, so this needs an economic test (for example regime-conditioned returns, drawdowns, or volatility forecasts on held-out history).
+- **On real market data the labels are informative but not an edge.** Tested out of sample on nine assets from 2013 onward, the default configuration explains about 5% of next-month volatility; a trailing-volatility quartile explains 27%. Calibrating to each asset's own history raises the pipeline to 15–18% and makes its Risk-Off state as good a drawdown warning as the volatility quartile (about 1.7 times the base rate). No model tested, baselines included, beat buy-and-hold on risk-adjusted return. Full method and tables: [docs/VALIDATION.md](docs/VALIDATION.md).
 
-Reproduce the numbers with `python scripts/run_benchmark.py` and `python scripts/run_calibration.py`.
+For real data, calibrate before use:
+
+```python
+from financial_dynamics import FinancialDynamicsPipeline, calibrate_unsupervised
+
+config = calibrate_unsupervised(training_df)        # no labels needed
+results = FinancialDynamicsPipeline(config).run(df)
+```
+
+Reproduce the synthetic numbers with `python scripts/run_benchmark.py` and `python scripts/run_calibration.py`, and the real-data numbers with `python scripts/run_real_data_validation.py`.
 
 > **Not investment advice.** This is research software. Regime labels, forecasts and signals are model output, provided as is, with no warranty of accuracy. Do not use them as the sole basis for any trading or investment decision.
 
@@ -331,7 +340,7 @@ risk:
 
 ## Testing
 
-**316 tests** across **25 test files** — 94% coverage (90% minimum enforced in CI).
+**352 tests** across **23 test files** — 95% coverage (90% minimum enforced in CI).
 
 ```bash
 make test            # run full suite

@@ -14,7 +14,8 @@ class FeatureNormalizer:
     - 'zscore': (x - mean) / std, then sigmoid-squashed to [0, 1]
     - 'minmax': (x - min) / (max - min) clipped to [0, 1]
 
-    Maintains rolling statistics for online normalization.
+    Maintains rolling statistics for online normalization. With
+    ``normalization_window=None`` the statistics cover all history seen so far.
     """
 
     _VALID_METHODS = {"zscore", "minmax"}
@@ -40,7 +41,7 @@ class FeatureNormalizer:
             shape (5,) normalized and weighted feature vector in [0, 1].
         """
         self._history.append(raw_features.copy())
-        if len(self._history) > self.window:
+        if self.window is not None and len(self._history) > self.window:
             self._history = self._history[-self.window :]
 
         if len(self._history) < 2:

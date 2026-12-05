@@ -17,6 +17,7 @@ training window and forward-filtered afterwards.
 
 Usage:
     python scripts/run_real_data_validation.py --out validation_results
+    python scripts/run_real_data_validation.py --calibrate --out validation_results_calibrated
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from financial_dynamics.calibration import calibrate_unsupervised
 from financial_dynamics.config import PipelineConfig
 from financial_dynamics.pipeline import FinancialDynamicsPipeline
 from financial_dynamics.types import Regime
@@ -254,10 +256,15 @@ def score(
 # --------------------------------------------------------------------------- main
 
 
-def validate_symbol(symbol: str, df: pd.DataFrame, config: PipelineConfig) -> pd.DataFrame:
+def validate_symbol(
+    symbol: str, df: pd.DataFrame, config: PipelineConfig, calibrate: bool = False
+) -> pd.DataFrame:
     close = df["close"]
     returns = close.pct_change()
     train_end = int(len(df) * TRAIN_FRACTION)
+    if calibrate:
+        # Centroids are fitted on the training window only; the test window stays unseen.
+        config = calibrate_unsupervised(df.iloc[:train_end], config)
     test = df.index[train_end:]
 
     pipe = pipeline_labels(df, config)
@@ -311,6 +318,11 @@ def main() -> None:
     parser.add_argument("--start", default="2004-01-01")
     parser.add_argument("--end", default="2026-12-01")
     parser.add_argument("--config", default=None, help="YAML config (default: config/default.yaml)")
+    parser.add_argument(
+        "--calibrate",
+        action="store_true",
+        help="Fit centroids to each asset's training window (no labels) before scoring",
+    )
     parser.add_argument("--cache-dir", default=None, help="Directory for cached price history")
     parser.add_argument("--out", default="validation_results", help="Directory for CSV output")
     args = parser.parse_args()
@@ -324,7 +336,9 @@ def main() -> None:
     for symbol in args.symbols:
         df = load_history(symbol, args.start, args.end, cache_dir)
         print(f"{symbol}: {len(df)} bars {df.index[0].date()} to {df.index[-1].date()}", flush=True)
-        tables.append(validate_symbol(symbol, df, PipelineConfig.from_yaml(config_path)))
+        tables.append(
+            validate_symbol(symbol, df, PipelineConfig.from_yaml(config_path), args.calibrate)
+        )
 
     detail = pd.concat(tables, ignore_index=True)
     summary = summarize(detail)

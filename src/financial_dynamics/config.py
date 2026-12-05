@@ -17,7 +17,8 @@ class FeatureConfig:
     correlation_window: int = 20
     shock_threshold: float = 2.0
     normalization_method: str = "zscore"  # "zscore" or "minmax"
-    normalization_window: int = 252
+    # Bars of history each feature is normalized against; None uses all history seen so far.
+    normalization_window: int | None = 252
     feature_weights: list[float] = field(default_factory=lambda: [1.0, 1.0, 1.0, 1.0, 1.0])
     reference_symbols: list[str] = field(default_factory=list)
 

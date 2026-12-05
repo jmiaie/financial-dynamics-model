@@ -1,11 +1,11 @@
 """Financial Dynamics Model - System Dynamics applied to financial time series."""
 
-__version__ = "1.2.1"
+__version__ = "1.3.0"
 
 from typing import TYPE_CHECKING, Any
 
 from financial_dynamics.backtesting import BacktestEvaluator
-from financial_dynamics.calibration import Calibrator, HyperparameterTuner
+from financial_dynamics.calibration import Calibrator, HyperparameterTuner, calibrate_unsupervised
 from financial_dynamics.config import PipelineConfig
 from financial_dynamics.data_loader import fetch_multi_asset, fetch_ohlcv
 from financial_dynamics.forecasting import RegimeForecast
@@ -59,6 +59,7 @@ __all__ = [
     "SystemDashboard",
     "build_phase_space_3d",
     "build_regime_vol_map",
+    "calibrate_unsupervised",
     "fetch_multi_asset",
     "fetch_ohlcv",
 ]
