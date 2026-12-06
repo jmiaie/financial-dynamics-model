@@ -208,7 +208,7 @@ class FinancialDynamicsPipeline:
             "risk_adjusted_regime": (
                 state.risk_adjusted_regime.name if state.risk_adjusted_regime is not None else None
             ),
-            # The two-state view that real-data validation supports; the four-way
+            # The two-state view (Risk-Off or not); the four-way
             # regime columns are experimental (docs/VALIDATION.md).
             "risk_state": (
                 None

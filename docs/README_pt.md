@@ -44,7 +44,7 @@
 
 Leia antes de confiar no resultado. Método completo e tabelas: [VALIDATION.md](VALIDATION.md). Roteiro: [ROADMAP.md](ROADMAP.md).
 
-- **Para que serve.** Testado fora da amostra em nove ativos desde 2013, o rótulo Risk-Off antecipa quedas de mais de 5% cerca de 1,7 vez mais do que o acaso, no mesmo nível de um quartil de volatilidade histórica, e muda menos de 8 vezes por ano (o quartil, 23).
+- **Para que serve.** Testado fora da amostra em nove ativos desde 2013, o rótulo Risk-Off antecipa quedas de mais de 5% cerca de 1,7 vez mais do que o acaso, no mesmo nível de um quartil de volatilidade histórica, e muda menos de 8 vezes por ano (o quartil, 23). É um número da amostra de desenvolvimento: ao repetir o teste em 20 ativos não usados para construir os padrões, o efeito foi menor e **não foi confirmado** (veja VALIDATION.md).
 - **Para que não serve.** Não é um sinal de negociação: nenhum modelo testado, incluindo as referências, superou comprar e manter em retorno ajustado ao risco. O quartil de volatilidade histórica ainda explica mais da volatilidade do mês seguinte (27% contra 15%).
 - **Os quatro nomes de regime não são todos confiáveis.** Com dados reais, Risk-Off se comporta como o nome indica; Volatile Trend e Chop não se separam de Calm Trend como os nomes sugerem. Leia o resultado como "Risk-Off ou não".
 - **A referência sintética não se aplica mais aos valores padrão.** Os padrões da 2.0 foram ajustados com dados reais e têm desempenho de acaso na série sintética rotulada. Versões anteriores citavam 80,6% nessa série; era um número dentro da amostra e foi retirado.
@@ -211,7 +211,7 @@ python scripts/run_benchmark.py --config config/default.yaml
 | **Calm Trend** | Risco baixo, direcional | O estado padrão, escolhido em 77% dos dias. Volatilidade histórica 16,5%, volatilidade do mês seguinte 17,6%. | Experimental |
 | **Volatile Trend** | Muita energia, direcional | Não se distingue de Calm Trend: volatilidade histórica 16,2% contra 16,5%, e maior em apenas quatro dos nove ativos. | Experimental |
 | **Chop** | Pouca energia, sem direção | É escolhido em no máximo 1,4% dos dias em cada ativo. | Experimental |
-| **Risk-Off** | Risco alto, defensivo | Volatilidade histórica 37,2%, retorno de 60 dias −6,8%. A volatilidade do mês seguinte supera Calm Trend nos nove ativos, e uma queda de 5% ocorre em até um mês em 29% dos dias contra 20%. | **Validado** |
+| **Risk-Off** | Risco alto, defensivo | Volatilidade histórica 37,2%, retorno de 60 dias −6,8%. A volatilidade do mês seguinte supera Calm Trend nos nove ativos, e uma queda de 5% ocorre em até um mês em 29% dos dias contra 20%. | **Parcialmente validado** |
 
 Os centroides iniciais estão em [`config/default.yaml`](../config/default.yaml). A coluna de saída `risk_state` (`RISK_OFF` ou `NOT_RISK_OFF`) é a visão de dois estados suportada. Perfis por ativo: [v2_regime_profile.csv](validation/v2_regime_profile.csv).
 

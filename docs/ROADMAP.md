@@ -13,7 +13,7 @@ The numbers every sprint is judged against. Out-of-sample means across nine asse
 | Metric | 1.2 default | 2.0 default | Baseline to beat (vol. quartile) | Target |
 |---|---|---|---|---|
 | Next-month volatility explained | 5% | 15% | 27% | ≥ 27% |
-| Drawdown warning lift | 1.4 | 1.7 | 1.8 | ≥ 2.0 |
+| Drawdown warning lift | 1.4 | 1.7 (development); not confirmed on unseen assets | 1.8 | ≥ 2.0 |
 | Label changes per year | 55 | 8 ✅ | 23 | ≤ 12 |
 
 ## Phase 1 — Trustworthy core ✅
@@ -53,7 +53,7 @@ Goal: match or beat a trailing-volatility quartile on the scoreboard. If Sprint 
 ### Sprint 2.3 — Statistical rigour
 
 - [x] Re-register the validation on the 2.0 defaults: frozen protocol on 20 unseen assets (`research/validation_v2/`) and a prospective weekly ledger (`research/forecast_ledger_v2/`)
-- [ ] Report the unseen-asset result (`research/validation_v2/REPORT.md`)
+- [x] Report the unseen-asset result: **not confirmed** (+6.6 points, 95% interval −2.4 to +14.5; `research/validation_v2/REPORT.md`)
 - [ ] Prospective scoring on 2027-12-31
 - [ ] Walk-forward splits instead of one split per asset
 - [ ] Block-bootstrap confidence intervals on every scoreboard metric

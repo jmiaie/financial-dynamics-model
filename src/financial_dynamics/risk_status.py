@@ -1,7 +1,8 @@
-"""Risk status: the part of the output that real-data validation supports.
+"""Risk status: the two-state (Risk-Off or not) view of the output.
 
-On real markets only the Risk-Off label behaves as its name says and warns of
-drawdowns about as well as a trailing-volatility rule (see docs/VALIDATION.md).
+On real markets only the Risk-Off label behaves as its name says. Its drawdown
+warning held on the development assets and was not confirmed on unseen ones (see
+docs/VALIDATION.md).
 These helpers reduce the four-regime output to that two-state view.
 """
 

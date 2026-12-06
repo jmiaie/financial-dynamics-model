@@ -4,8 +4,9 @@ Out-of-sample test of the regime pipeline on real market history, run on 2026-12
 
 ## Verdict
 
-**The Risk-Off label is a real risk warning, about as good as a trailing-volatility quartile and much steadier. The other three regime names do not separate on real data, and no model tested here beats buy-and-hold.** Present the pipeline as a transparent risk-monitoring tool, not as a trading signal or a four-way market classifier.
+**The Risk-Off label behaves as its name says and is much steadier than a volatility rule, but its drawdown warning did not confirm on unseen assets, and no model tested here beats buy-and-hold.** Present the pipeline as a transparent risk-monitoring tool, not as a trading signal or a four-way market classifier.
 
+- **Re-test on unseen assets (2026-12-06): not confirmed.** The 1.7× drawdown figure below is a development-sample result. On 20 ETFs not used to build the defaults, scored from 2019-08-06 under a frozen protocol, the effect was +6.6 percentage points (95% interval −2.4 to +14.5; minimum detectable effect 12), against about +10 on the development assets. It neither confirms nor rules out the warning, and since 2022 it is about zero. See [`research/validation_v2/REPORT.md`](../research/validation_v2/REPORT.md).
 - **2.0 defaults against 1.x defaults.** Volatility information rose from 5% to 15%, drawdown lift from 1.4 to 1.7, and label changes fell from 55 a year to under 8.
 - **Against the baselines.** A trailing-volatility quartile still explains more of next-month volatility (27%) on all nine assets. On drawdown warning the two are level (median lift 1.7 for both), and the pipeline's label changes a third as often.
 - **Per-asset calibration** (`calibrate_unsupervised`) adds about one point over the pooled defaults. The defaults are enough for most uses.

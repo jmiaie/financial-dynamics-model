@@ -58,7 +58,9 @@ def main() -> None:
     print(
         f"Risk-Off share: {status.risk_off_share:.0%} of {status.classified_bars} classified bars"
     )
-    print("                (Risk-Off is the validated output; see docs/VALIDATION.md)\n")
+    print(
+        "                (Risk-Off is the best-supported output, not a validated signal; see docs/VALIDATION.md)\n"
+    )
     print(f"Detailed regime (experimental): {current} ({confidence:.1%} confidence)\n")
 
     print("Detailed regime distribution (experimental):")

@@ -740,14 +740,15 @@ def main():
         st.plotly_chart(plot_price_with_risk(df, results), width="stretch")
         st.caption(
             f"Risk-Off on {status.risk_off_share:.0%} of the {status.classified_bars:,} classified bars in "
-            "this window. Risk-Off is the part of the model that out-of-sample testing supports: across nine "
-            "assets it preceded 5% drawdowns about 1.7× as often as chance, level with a trailing-volatility "
-            "rule. It is not a trading signal (see docs/VALIDATION.md)."
+            "this window. Risk-Off is the best-supported part of the model, but the support is limited: on the nine "
+            "development assets it preceded 5% drawdowns about 1.7× as often as chance, level with a "
+            "trailing-volatility rule; on 20 unseen assets the effect was smaller and not statistically "
+            "confirmed. It is not a trading signal (see docs/VALIDATION.md)."
         )
 
         with st.expander("🔬 Detailed regime analysis (experimental)", expanded=False):
             st.warning(
-                "Only Risk-Off is validated. On real data, Volatile Trend and Chop do not separate from "
+                "Only Risk-Off has any support, and its drawdown warning is unconfirmed. Volatile Trend and Chop do not separate from "
                 "Calm Trend the way their names suggest, so treat the four-way split below as descriptive.",
                 icon="⚠️",
             )

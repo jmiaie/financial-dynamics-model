@@ -88,8 +88,9 @@ The study above characterizes the 1.x configuration. Version 2.0 changed three d
 
 **The pre-registered study is unaffected.** It and the forecast ledger run on `PipelineConfig.legacy_v1()`, which reproduces the 1.x defaults exactly, so their frozen results do not move.
 
-- **What it is good for.** Tested out of sample on nine assets from 2013 onward, the Risk-Off label flags upcoming 5% drawdowns about 1.7 times as often as chance, level with a trailing-volatility quartile, and changes under 8 times a year against the quartile's 23.
+- **What it may be good for.** On the nine development assets the Risk-Off label preceded 5% drawdowns about 1.7 times as often as an average day, level with a trailing-volatility quartile, and it changes under 8 times a year against the quartile's 23. That is a development-sample result: see the re-test below.
 - **What it is not.** It is not a trading signal: no model tested, baselines included, beat buy-and-hold on risk-adjusted return. A trailing-volatility quartile still explains more of next-month volatility (27% against 15%).
+- **Re-tested on unseen assets: not confirmed.** On 20 ETFs that played no part in choosing the defaults, scored from 2019-08-06 under a protocol frozen beforehand, a 5% drawdown followed Risk-Off 6.6 percentage points more often than other days (95% interval −2.4 to +14.5), against about +10 on the development assets. The interval includes zero and the test could only detect an effect of about 12 points, so it neither confirms nor rules out the warning. Since 2022 the estimate is about zero. A trailing-volatility rule did about as well (+7.3). Report: [research/validation_v2/REPORT.md](research/validation_v2/REPORT.md).
 - **The four regime names are not all reliable.** On real data Risk-Off behaves as named; Volatile Trend and Chop do not separate from Calm Trend in the way their names suggest. Read the output as "Risk-Off or not".
 - **The synthetic benchmark no longer applies to the defaults.** The 2.0 defaults are fitted to real data and score at chance on the labelled synthetic series. Earlier releases quoted 80.6% on that series; it was an in-sample figure and has been retired.
 
@@ -104,7 +105,7 @@ results = FinancialDynamicsPipeline(config).run(df)
 
 Reproduce the real-data numbers with `python scripts/run_real_data_validation.py` (and `python scripts/run_regime_profile.py`).
 
-**Re-registered.** The Risk-Off drawdown result above was found on the assets that were used to choose the 2.0 defaults. It is therefore being re-tested on 20 assets that were not, under a protocol frozen before any of their prices were opened ([`research/validation_v2/PROTOCOL.md`](research/validation_v2/PROTOCOL.md)), and prospectively on a weekly timestamped ledger ([`research/forecast_ledger_v2/PROTOCOL.md`](research/forecast_ledger_v2/PROTOCOL.md)). Until those report, treat the 1.7× figure as development-sample.
+**Re-registered, and re-tested.** The Risk-Off drawdown result was found on the assets used to choose the 2.0 defaults, so it was re-tested on 20 assets that were not, under a protocol frozen before any of their prices were opened ([`research/validation_v2/PROTOCOL.md`](research/validation_v2/PROTOCOL.md)). The result is in [`research/validation_v2/REPORT.md`](research/validation_v2/REPORT.md): not confirmed. A weekly timestamped ledger tests the label prospectively ([`research/forecast_ledger_v2/PROTOCOL.md`](research/forecast_ledger_v2/PROTOCOL.md)); its scoring date is 2027-12-31.
 
 ---
 
@@ -292,7 +293,7 @@ python scripts/run_benchmark.py --config config/default.yaml
 | **Calm Trend** | Low risk, directional | The default state, selected on 77% of days. Trailing volatility 16.5%, next-month volatility 17.6%. | Experimental |
 | **Volatile Trend** | High energy, directional | Not distinguishable from Calm Trend: trailing volatility 16.2% against 16.5%, and higher on only four of nine assets. | Experimental |
 | **Chop** | Low energy, directionless | Selected on at most 1.4% of days on every asset. | Experimental |
-| **Risk-Off** | High risk, defensive | Trailing volatility 37.2%, 60-day return −6.8%. Next-month volatility is above Calm Trend on all nine assets, and a 5% drawdown follows within a month on 29% of days against 20%. | **Validated** |
+| **Risk-Off** | High risk, defensive | Trailing volatility 37.2%, 60-day return −6.8%. Next-month volatility is above Calm Trend on all nine assets, and a 5% drawdown follows within a month on 29% of days against 20%. | **Partly validated** |
 
 Starting centroids are in [`config/default.yaml`](config/default.yaml). The output column `risk_state` (`RISK_OFF` or `NOT_RISK_OFF`) is the supported two-state view. Per-asset profiles: [docs/validation/v2_regime_profile.csv](docs/validation/v2_regime_profile.csv).
 
@@ -580,7 +581,7 @@ See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for Porkbun DNS + Streamlit Cloud
 | `post_prob_{REGIME}` | float | Phase 2 Bayesian posterior probabilities |
 | `stabilized_regime` | str | Phase 3 temporally stabilized regime |
 | `risk_adjusted_regime` | str | Phase 4 final regime assignment |
-| `risk_state` | str | `RISK_OFF` or `NOT_RISK_OFF`: the two-state view the validation supports |
+| `risk_state` | str | `RISK_OFF` or `NOT_RISK_OFF`: the two-state view (Risk-Off or not) |
 | `risk_overlays` | dict | Risk conditioning flags applied |
 
 </details>
