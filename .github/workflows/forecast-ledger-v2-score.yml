@@ -1,0 +1,67 @@
+name: Forecast ledger v2 (scheduled scoring)
+
+# Runs the dated steps of research/forecast_ledger_v2/PROTOCOL.md: the interim counts on
+# 2027-06-30 and the single scoring on 2027-12-31 (one fallback on 2028-12-31 if the sample was
+# insufficient). The wrapper script refuses to run a step that is not due or was already done,
+# so the yearly cron and manual runs are safe.
+
+on:
+  schedule:
+    - cron: "23 12 30 6 *"    # 30 June, interim counts
+    - cron: "23 12 31 12 *"   # 31 December, scoring
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forecast-ledger
+  cancel-in-progress: false
+
+jobs:
+  scheduled-step:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TMP_DATASET: ledger_v2_score_tmp
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install from lock
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-lock.txt
+          pip install -e . --no-deps
+
+      - name: Interim counts (when due)
+        run: python scripts/score_risk_ledger_when_due.py interim
+
+      - name: Fetch prices for scoring
+        run: |
+          end="$(date -u -d tomorrow +%Y-%m-%d)"
+          symbols="$(python -c "import sys; sys.path.insert(0, 'research/validation_v2'); import run_validation_v2 as r; print(' '.join(r.universe(r.load_experiment())))")"
+          python scripts/acquire_yf_fd_etfs_daily.py \
+            --dataset-id "$TMP_DATASET" --symbols $symbols --start 2026-06-01 --end "$end" --raw-dir "$RUNNER_TEMP/score_raw"
+          rm -f "data/manifests/$TMP_DATASET.json"
+
+      - name: Score (when due)
+        run: python scripts/score_risk_ledger_when_due.py score --raw-dir "$RUNNER_TEMP/score_raw"
+
+      - name: Commit the result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/forecast_ledger_v2 || true
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+          else
+            git commit -m "ledger v2: scheduled result $(date -u +%Y-%m-%d)"
+            git push
+          fi

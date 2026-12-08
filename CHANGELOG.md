@@ -52,6 +52,7 @@ State files saved by 1.x resume in `overlay` mode with their saved configuration
 - **README honesty / citeability notes** — explicit no-investment-advice disclaimer; notebook quickstart link; public/private sibling framing for the richer Streamlit exploration work without private paths.
 - **Streamlit quick-start path fix** — local run instructions use this repository (removed stale private checkout path).
 - **Result of the re-test:** the Risk-Off drawdown warning was **not confirmed** on 20 unseen ETFs (+6.6 percentage points, 95% interval −2.4 to +14.5, minimum detectable effect 12). The 1.7× figure is a development-sample result. README, dashboard and validation report were changed accordingly. See `research/validation_v2/REPORT.md` in the public repository.
+- Scheduled scoring of the prospective ledger: `scripts/score_risk_ledger_when_due.py` and workflow `forecast-ledger-v2-score.yml` run the interim counts (2027-06-30) and the single scoring (2027-12-31, one fallback 2028-12-31) only when due and only once.
 - **Re-registration of the validation.** `research/validation_v2/` (frozen protocol, config `configs/experiments/fdm_validation_v2.yaml`, analysis code, tests): a confirmatory test of the Risk-Off drawdown warning on 20 ETFs not used to build the 2.0 defaults. `research/forecast_ledger_v2/` (series `fdm-risk-v2`): the same test prospectively, weekly, OpenTimestamps-stamped, scored once on 2027-12-31. Workflow `forecast-ledger-v2.yml`.
 - `PipelineConfig.legacy_v1()`: the 1.x defaults, used by the frozen historical study and the forecast ledger so their results do not move.
 - `risk.label_mode`, `risk.riskoff_entry_probability`, `risk.riskoff_release_bars`.
@@ -62,7 +63,7 @@ State files saved by 1.x resume in `overlay` mode with their saved configuration
 - Dashboard leads with a Risk Status card and a price chart shading only Risk-Off periods. The four-regime charts, forecast and 3D view move into an expander marked experimental, because only Risk-Off is supported by the validation.
 - Validation script: `--references` for cross-asset features.
 - `docs/ROADMAP.md`: tracked sprint and phase plan with a scoreboard.
-- Test count: 321 → 463 (31 test files), 93% line coverage.
+- Test count: 321 → 500 (34 test files), 93% line coverage.
 
 ### Fixed
 

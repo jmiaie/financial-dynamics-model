@@ -27,7 +27,7 @@
 <table>
 <tr>
 <td align="center"><strong>Chronology-Safe</strong><br><sub>Validation</sub></td>
-<td align="center"><strong>463</strong><br><sub>Tests</sub></td>
+<td align="center"><strong>500</strong><br><sub>Tests</sub></td>
 <td align="center"><strong>5</strong><br><sub>Pipeline Phases</sub></td>
 <td align="center"><strong>4</strong><br><sub>Market Regimes</sub></td>
 <td align="center"><strong>12</strong><br><sub>3D Viz Layers</sub></td>
@@ -366,7 +366,7 @@ risk:
 
 ## Testing
 
-**463 tests** across **31 test files** — 93% line coverage of `financial_dynamics` when last measured (90% minimum enforced in CI).
+**500 tests** across **34 test files** — 93% line coverage of `financial_dynamics` when last measured (90% minimum enforced in CI).
 
 ```bash
 make test            # run full suite
