@@ -182,3 +182,29 @@ def test_scoring_ignores_entries_without_a_complete_outcome() -> None:
     late = {**entries[-1], "as_of_date": str((closes["A0"].index[-1]).date())}
     result = sc.score([*entries, late], closes, n_boot=50)
     assert result["usable_entries"] == len(entries)
+
+
+def test_last_finished_session_respects_the_new_york_close() -> None:
+    from datetime import date
+
+    # Tuesday 2026-12-08 18:00 UTC is 13:00 in New York: the session is still open.
+    assert me.last_finished_session("2026-12-08T18:00:00Z") == date(2026, 12, 7)
+    # 21:45 UTC is 16:45 in New York: the session has finished.
+    assert me.last_finished_session("2026-12-08T21:45:00Z") == date(2026, 12, 8)
+    # Saturday morning UTC, the scheduled run: Friday's session has finished.
+    assert me.last_finished_session("2026-12-12T07:47:00Z") == date(2026, 12, 11)
+    # Summer time: 20:45 UTC is 16:45 in New York.
+    assert me.last_finished_session("2026-07-07T20:45:00Z") == date(2026, 7, 7)
+
+
+def test_bar_of_an_unfinished_session_is_not_recorded(tmp_path: Path) -> None:
+    index = _write_prices(tmp_path, SYMBOLS)
+    last = index[-1]
+    during = f"{last.date()}T18:00:00Z"  # early afternoon in New York on the last bar's date
+    entry = me.build_entry(tmp_path, SYMBOLS, "manual", during)
+    assert entry["as_of_date"] == str(index[-2].date())
+    assert entry["dropped_incomplete_trailing_rows"] == {"AAA": 1, "BBB": 1}
+    assert entry["last_finished_session"] < str(last.date())
+
+    after = f"{last.date()}T22:00:00Z"
+    assert me.build_entry(tmp_path, SYMBOLS, "manual", after)["as_of_date"] == str(last.date())

@@ -89,4 +89,11 @@ ots verify research/forecast_ledger_v2/entries/<date>.json.ots
 
 ## Amendments
 
-None.
+**2026-12-12, before the protocol became binding and before any entry existed.** A rehearsal on
+2026-12-08 during US trading hours showed that the data source returns the current day's bar while
+the session is still open, so a manual run could record an intraday price as a close. Change:
+`make_entry_v2.py` now ignores any bar dated after the last finished US session (the New York date,
+or the previous day before 16:30 New York time) and records that date as `last_finished_session`.
+Such bars are counted in `dropped_incomplete_trailing_rows`. The scheduled Saturday run is
+unaffected. The series id stays `fdm-risk-v2` because no entry had been written. The retrospective
+study (`research/validation_v2/`) is not changed.

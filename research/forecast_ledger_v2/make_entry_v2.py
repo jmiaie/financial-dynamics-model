@@ -16,9 +16,10 @@ import json
 import math
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -36,6 +37,19 @@ ENTRIES = HERE / "entries"
 LEDGER = HERE / "ledger.jsonl"
 MIN_BARS = 504
 OHLCV = ["open", "high", "low", "close", "volume"]
+NEW_YORK = ZoneInfo("America/New_York")
+SESSION_FINAL = time(16, 30)  # New York; half an hour after the regular close
+
+
+def last_finished_session(created_utc: str) -> date:
+    """The latest calendar date whose US session had certainly closed at ``created_utc``.
+
+    A bar dated later than this is still trading, so its "close" is an intraday price and must
+    not be recorded as a close (PROTOCOL.md, amendment of 2026-12-12).
+    """
+    created = datetime.strptime(created_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    local = created.astimezone(NEW_YORK)
+    return local.date() if local.time() >= SESSION_FINAL else local.date() - timedelta(days=1)
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -90,7 +104,7 @@ def read_complete_rows(raw_dir: Path, symbol: str) -> pd.DataFrame:
 
 
 def common_prices(
-    raw_dir: Path, symbols: list[str]
+    raw_dir: Path, symbols: list[str], not_after: date | None = None
 ) -> tuple[dict[str, pd.DataFrame], dict[str, int]]:
     """Prices up to the latest date on which every asset has a complete row.
 
@@ -98,6 +112,13 @@ def common_prices(
     incomplete row on or before the as-of date is an error: nothing is filled in.
     """
     frames = {s: read_complete_rows(raw_dir, s) for s in symbols}
+    if not_after is not None:
+        # Rows of a session that has not finished are treated like empty trailing rows.
+        cutoff = pd.Timestamp(not_after)
+        frames = {
+            s: f.where(pd.Series(f.index <= cutoff, index=f.index), axis=0)
+            for s, f in frames.items()
+        }
     last_complete = []
     for symbol, frame in frames.items():
         ok = frame.notna().all(axis=1)
@@ -139,7 +160,8 @@ def build_entry(
 ) -> dict[str, Any]:
     experiment = rv.load_experiment()
     config = rv.config_from_snapshot(experiment)
-    prices, dropped = common_prices(raw_dir, symbols)
+    finished = last_finished_session(created_utc)
+    prices, dropped = common_prices(raw_dir, symbols, not_after=finished)
     as_of = {str(frame.index[-1].date()) for frame in prices.values()}
     if len(as_of) != 1:
         raise ValueError(f"assets disagree on the latest close: {sorted(as_of)}")
@@ -156,6 +178,7 @@ def build_entry(
             f"{s}.csv": sha256_bytes((raw_dir / f"{s}.csv").read_bytes()) for s in symbols
         },
         "dropped_incomplete_trailing_rows": dropped,
+        "last_finished_session": str(finished),
         "assets": {symbol: asset_record(prices[symbol], config) for symbol in symbols},
     }
 
