@@ -8,9 +8,9 @@
 [![PyPI version](https://img.shields.io/pypi/v/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![Python](https://img.shields.io/pypi/pyversions/financial-dynamics?style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0d7377.svg?style=flat-square)](../LICENSE)
-[![Tests](https://img.shields.io/badge/tests-268%20passed-0d7377?style=flat-square)](#테스트)
+[![Tests](https://img.shields.io/badge/tests-500%20passed-0d7377?style=flat-square)](#테스트)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
-[![Coverage](https://img.shields.io/badge/coverage-98%25-0d7377?style=flat-square)](#테스트)
+[![Coverage](https://img.shields.io/badge/coverage-93%25-0d7377?style=flat-square)](#테스트)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
 [![Streamlit](https://img.shields.io/badge/demo-live-0d7377?style=flat-square&logo=streamlit)](https://financial-dynamics-model.streamlit.app)
 
@@ -22,12 +22,14 @@
 
 [English](../README.md) &nbsp;|&nbsp; [中文](README_zh.md) &nbsp;|&nbsp; [日本語](README_ja.md) &nbsp;|&nbsp; **[한국어](README_ko.md)** &nbsp;|&nbsp; [Español](README_es.md) &nbsp;|&nbsp; [Português](README_pt.md)
 
+<sub>번역은 최신이 아닐 수 있습니다. 영어 README가 기준입니다.</sub>
+
 ---
 
 <table>
 <tr>
-<td align="center"><strong>80.6%</strong><br><sub>정확도</sub></td>
-<td align="center"><strong>268</strong><br><sub>테스트</sub></td>
+<td align="center"><strong>9개 자산</strong><br><sub>표본 외 검증</sub></td>
+<td align="center"><strong>500</strong><br><sub>테스트</sub></td>
 <td align="center"><strong>5</strong><br><sub>파이프라인 단계</sub></td>
 <td align="center"><strong>4</strong><br><sub>시장 레짐</sub></td>
 <td align="center"><strong>12</strong><br><sub>3D 시각화 레이어</sub></td>
@@ -35,6 +37,30 @@
 </table>
 
 </div>
+
+---
+
+## 검증 현황
+
+출력을 신뢰하기 전에 먼저 읽어 주세요. 전체 방법과 표: [VALIDATION.md](VALIDATION.md). 로드맵: [ROADMAP.md](ROADMAP.md).
+
+- **잘 맞는 용도.** 2013년 이후 9개 자산에서 표본 외로 검증한 결과, 리스크오프(Risk-Off) 레이블은 향후 5% 낙폭을 우연의 약 1.7배 빈도로 포착했습니다. 이는 후행 변동성 사분위 기준과 같은 수준이며, 레이블 변경은 연 8회 미만입니다(사분위 기준은 23회). 이 결과는 개발 표본의 것입니다. 기본값을 만드는 데 쓰이지 않은 20개 자산에서 다시 검증했을 때 효과는 더 작았고 **확인되지 않았습니다**(VALIDATION.md 참조).
+- **아닌 것.** 매매 신호가 아닙니다. 기준 모델을 포함해 검증한 어떤 모델도 위험조정 수익률에서 매수 후 보유를 이기지 못했습니다. 다음 달 변동성에 대한 설명력도 후행 변동성 사분위(27%)가 더 높습니다(본 모델은 15%).
+- **네 가지 레짐 이름이 모두 신뢰할 만한 것은 아닙니다.** 실제 데이터에서 Risk-Off는 이름대로 동작하지만, Volatile Trend와 Chop은 이름이 암시하는 만큼 Calm Trend와 구분되지 않습니다. 출력은 "Risk-Off인지 아닌지"로 읽으세요.
+- **합성 벤치마크는 기본값에 더 이상 적용되지 않습니다.** 2.0 기본값은 실제 데이터로 맞춘 것이어서 레이블이 있는 합성 시계열에서는 무작위 수준의 점수가 나옵니다. 이전 릴리스에서 인용한 80.6%는 표본 내 수치였으며 폐기했습니다.
+
+자산별 보정은 선택 사항이며 약 1퍼센트포인트 개선됩니다:
+
+```python
+from financial_dynamics import FinancialDynamicsPipeline, calibrate_unsupervised
+
+config = calibrate_unsupervised(training_df)        # 레이블 불필요
+results = FinancialDynamicsPipeline(config).run(df)
+```
+
+실제 데이터 결과는 `python scripts/run_real_data_validation.py`로 재현할 수 있습니다.
+
+> **투자 조언이 아닙니다.** 이 소프트웨어는 연구용입니다. 레짐 레이블, 예측, 신호는 모델 출력이며 있는 그대로 제공되고 정확성을 보장하지 않습니다. 어떤 매매나 투자 결정의 유일한 근거로도 사용하지 마세요.
 
 ---
 
@@ -180,50 +206,14 @@ python scripts/run_benchmark.py --config config/default.yaml
 
 ## 시장 레짐
 
-<table>
-<tr>
-<th width="180">레짐</th>
-<th>특성</th>
-<th width="60">특성 시그니처</th>
-<th width="160">참고 스탠스 (예시)</th>
-</tr>
-<tr>
-<td>
-  <strong>안정 추세 (Calm Trend)</strong><br>
-  <sub>저위험, 방향성</sub>
-</td>
-<td>낮은 변동성, 강한 상승 추세, 최소 낙폭, 안정적 상관관계</td>
-<td><code>[0.1, 0.8, 0.05, 0.1, 0.1]</code></td>
-<td>매수 축적</td>
-</tr>
-<tr>
-<td>
-  <strong>변동 추세 (Volatile Trend)</strong><br>
-  <sub>고에너지, 방향성</sub>
-</td>
-<td>높은 변동성, 방향성 모멘텀, 조정 후 반등</td>
-<td><code>[0.8, 0.7, 0.3, 0.5, 0.6]</code></td>
-<td>추세 추종</td>
-</tr>
-<tr>
-<td>
-  <strong>횡보 (Chop)</strong><br>
-  <sub>저에너지, 비방향성</sub>
-</td>
-<td>낮은 변동성, 약한 추세, 평균 회귀, 박스권</td>
-<td><code>[0.4, 0.2, 0.15, 0.3, 0.3]</code></td>
-<td>박스권 트레이딩</td>
-</tr>
-<tr>
-<td>
-  <strong>리스크오프 (Risk-Off)</strong><br>
-  <sub>고위험, 방어적</sub>
-</td>
-<td>높은 변동성, 깊은 낙폭, 충격 군집, 스트레스 전이</td>
-<td><code>[0.9, 0.3, 0.8, 0.9, 0.9]</code></td>
-<td>헤지 / 방어 전략</td>
-</tr>
-</table>
+| 레짐 | 의도된 의미 | 9개 자산의 표본 외 결과 | 상태 |
+|---|---|---|---|
+| **Calm Trend** | 저위험, 방향성 있음 | 기본 상태로, 전체 거래일의 77%에서 선택됩니다. 후행 변동성 16.5%, 다음 달 변동성 17.6%. | 실험적 |
+| **Volatile Trend** | 고에너지, 방향성 있음 | Calm Trend와 구분되지 않습니다. 후행 변동성은 16.2% 대 16.5%이며, 9개 자산 중 4개에서만 더 높습니다. | 실험적 |
+| **Chop** | 저에너지, 방향성 없음 | 모든 자산에서 선택되는 날은 최대 1.4%입니다. | 실험적 |
+| **Risk-Off** | 고위험, 방어적 | 후행 변동성 37.2%, 60일 수익률 −6.8%. 다음 달 변동성은 9개 자산 모두에서 Calm Trend보다 높고, 한 달 안에 5% 낙폭이 이어지는 날은 29%(Calm Trend는 20%)입니다. | **부분 검증** |
+
+초기 중심점은 [`config/default.yaml`](../config/default.yaml)에 있습니다. 출력 열 `risk_state`(`RISK_OFF` 또는 `NOT_RISK_OFF`)가 지원되는 2상태 보기입니다. 자산별 프로필: [v2_regime_profile.csv](validation/v2_regime_profile.csv).
 
 ---
 
@@ -270,6 +260,7 @@ features:
   trend_window: 14             # 선형 회귀 윈도우
   drawdown_window: 60          # 롤링 고점 윈도우
   normalization_method: zscore # zscore | minmax
+  normalization_window: null   # 정규화 윈도우: null = 전체 이력, 또는 최근 N개 봉
 
 regimes:
   temperature: 1.0             # 소프트맥스 온도 (낮을수록 선명)
@@ -286,6 +277,7 @@ stabilization:
 risk:
   riskoff_confirmation_count: 3  # 리스크오프 확정에 필요한 스트레서 수
   overextension_decay: 0.02      # 레짐 피로 감쇠율
+  label_mode: held               # held | overlay (2.0 이전 동작)
 ```
 
 ---
@@ -293,7 +285,7 @@ risk:
 ## 테스트
 
 ```bash
-pytest tests/ -v                          # 전체 268개 테스트
+pytest tests/ -v                          # 전체 500개 테스트
 pytest tests/test_phase0_features.py -v   # 특성 엔지니어링
 pytest tests/test_pipeline_integration.py # 엔드투엔드
 pytest tests/test_stress.py               # 수치 안정성

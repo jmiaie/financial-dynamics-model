@@ -22,3 +22,6 @@ venv/
 
 # Raw vendor snapshots stay local / gitignored
 data/raw/
+
+# Published validation results are tracked
+!docs/validation/*.csv

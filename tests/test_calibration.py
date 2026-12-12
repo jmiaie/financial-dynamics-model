@@ -318,3 +318,127 @@ class TestSensitivityAnalyzer:
         assert "median_accuracy" in result.summary.columns
         assert "accuracy_dispersion" in result.summary.columns
         assert set(result.summary["status"]) == {"ok"}
+
+
+class TestUnsupervisedCalibration:
+    def test_centroids_are_ordered_by_profile(self, synthetic_ohlcv):
+        from financial_dynamics.calibration import fit_centroids_unsupervised
+        from financial_dynamics.calibration.centroid_fitter import FEATURE_COLUMNS
+        from financial_dynamics.pipeline import FinancialDynamicsPipeline
+
+        df, _ = synthetic_ohlcv
+        features = FinancialDynamicsPipeline().run(df)
+        centroids = fit_centroids_unsupervised(features)
+
+        assert set(centroids) == {r.name for r in Regime}
+        trend = FEATURE_COLUMNS.index("feat_trend")
+
+        def stress(name: str) -> float:
+            return sum(v for i, v in enumerate(centroids[name]) if i != trend)
+
+        assert stress("RISK_OFF") == max(stress(n) for n in centroids)
+        assert stress("CALM_TREND") == min(stress(n) for n in centroids)
+        assert centroids["VOLATILE_TREND"][trend] >= centroids["CHOP"][trend]
+
+    def test_fit_is_reproducible(self, synthetic_ohlcv):
+        from financial_dynamics.calibration import fit_centroids_unsupervised
+        from financial_dynamics.pipeline import FinancialDynamicsPipeline
+
+        df, _ = synthetic_ohlcv
+        features = FinancialDynamicsPipeline().run(df)
+        assert fit_centroids_unsupervised(features) == fit_centroids_unsupervised(features)
+
+    def test_rejects_too_little_data(self):
+        from financial_dynamics.calibration import fit_centroids_unsupervised
+        from financial_dynamics.calibration.centroid_fitter import FEATURE_COLUMNS
+
+        tiny = pd.DataFrame(np.random.default_rng(0).random((5, 5)), columns=FEATURE_COLUMNS)
+        with pytest.raises(ValueError, match="at least"):
+            fit_centroids_unsupervised(tiny)
+
+    def test_calibrated_config_runs_and_leaves_base_untouched(self, synthetic_ohlcv):
+        from financial_dynamics import FinancialDynamicsPipeline, calibrate_unsupervised
+
+        df, _ = synthetic_ohlcv
+        base = PipelineConfig()
+        base.features.normalization_window = 252
+        original = {k: list(v) for k, v in base.regimes.centroids.items()}
+
+        config = calibrate_unsupervised(df, base)
+
+        assert config.features.normalization_window is None
+        assert base.features.normalization_window == 252
+        assert base.regimes.centroids == original
+        assert config.regimes.centroids != original
+
+        results = FinancialDynamicsPipeline(config).run(df)
+        assert results["risk_adjusted_regime"].notna().sum() > 100
+
+
+class TestExpandingNormalization:
+    def test_history_is_not_trimmed(self):
+        from financial_dynamics.config import FeatureConfig
+        from financial_dynamics.phase0_features.normalizer import FeatureNormalizer
+
+        rng = np.random.default_rng(0)
+        expanding = FeatureNormalizer(FeatureConfig(normalization_window=None))
+        windowed = FeatureNormalizer(FeatureConfig(normalization_window=20))
+        for _ in range(100):
+            x = rng.random(5)
+            out = expanding.update(x)
+            windowed.update(x)
+
+        assert expanding._count == 100
+        assert expanding._history == []  # constant memory in full-history mode
+        assert len(windowed._history) == 20
+        assert ((out >= 0) & (out <= 1)).all()
+
+    def test_survives_save_and_load(self, synthetic_ohlcv, tmp_path):
+        from financial_dynamics.persistence import load_state, save_state
+        from financial_dynamics.pipeline import FinancialDynamicsPipeline
+
+        df, _ = synthetic_ohlcv
+        config = PipelineConfig()
+        config.features.normalization_window = None
+        pipeline = FinancialDynamicsPipeline(config)
+        pipeline.run(df)
+        save_state(pipeline, tmp_path / "state.json")
+
+        restored = load_state(tmp_path / "state.json")
+        assert restored.config.features.normalization_window is None
+        assert (
+            restored._feature_engine.normalizer._count == pipeline._feature_engine.normalizer._count
+        )
+
+    def test_resumed_pipeline_matches_uninterrupted(self, synthetic_ohlcv, tmp_path):
+        from financial_dynamics.persistence import load_state, save_state
+        from financial_dynamics.pipeline import FinancialDynamicsPipeline
+
+        df, _ = synthetic_ohlcv
+        split = 150
+        whole = FinancialDynamicsPipeline()
+        expected = [whole.step(row.to_dict()) for _, row in df.iterrows()][split:]
+
+        first = FinancialDynamicsPipeline()
+        for _, row in df.iloc[:split].iterrows():
+            first.step(row.to_dict())
+        save_state(first, tmp_path / "state.json")
+        resumed = load_state(tmp_path / "state.json")
+
+        for want, (_, row) in zip(expected, df.iloc[split:].iterrows(), strict=True):
+            got = resumed.step(row.to_dict())
+            assert got.risk_adjusted_regime == want.risk_adjusted_regime
+            np.testing.assert_allclose(got.features.to_array(), want.features.to_array())
+
+    def test_matches_batch_statistics(self):
+        from financial_dynamics.config import FeatureConfig
+        from financial_dynamics.phase0_features.normalizer import FeatureNormalizer
+
+        rng = np.random.default_rng(1)
+        data = rng.normal(size=(300, 5))
+        normalizer = FeatureNormalizer(FeatureConfig(normalization_window=None))
+        for row in data:
+            out = normalizer.update(row)
+
+        z = (data[-1] - data.mean(axis=0)) / data.std(axis=0)
+        np.testing.assert_allclose(out, 1.0 / (1.0 + np.exp(-z)), rtol=1e-9)

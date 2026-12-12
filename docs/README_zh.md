@@ -8,9 +8,9 @@
 [![PyPI version](https://img.shields.io/pypi/v/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![Python](https://img.shields.io/pypi/pyversions/financial-dynamics?style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0d7377.svg?style=flat-square)](../LICENSE)
-[![Tests](https://img.shields.io/badge/tests-268%20passed-0d7377?style=flat-square)](#测试)
+[![Tests](https://img.shields.io/badge/tests-500%20passed-0d7377?style=flat-square)](#测试)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
-[![Coverage](https://img.shields.io/badge/coverage-98%25-0d7377?style=flat-square)](#测试)
+[![Coverage](https://img.shields.io/badge/coverage-93%25-0d7377?style=flat-square)](#测试)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
 [![Streamlit](https://img.shields.io/badge/demo-live-0d7377?style=flat-square&logo=streamlit)](https://financial-dynamics-model.streamlit.app)
 
@@ -22,12 +22,14 @@
 
 [English](../README.md) &nbsp;|&nbsp; **[中文](README_zh.md)** &nbsp;|&nbsp; [日本語](README_ja.md) &nbsp;|&nbsp; [한국어](README_ko.md) &nbsp;|&nbsp; [Español](README_es.md) &nbsp;|&nbsp; [Português](README_pt.md)
 
+<sub>翻译可能滞后；以英文 README 为准。</sub>
+
 ---
 
 <table>
 <tr>
-<td align="center"><strong>80.6%</strong><br><sub>准确率</sub></td>
-<td align="center"><strong>268</strong><br><sub>单元测试</sub></td>
+<td align="center"><strong>9 项资产</strong><br><sub>样本外验证</sub></td>
+<td align="center"><strong>500</strong><br><sub>单元测试</sub></td>
 <td align="center"><strong>5</strong><br><sub>管道阶段</sub></td>
 <td align="center"><strong>4</strong><br><sub>市场体制</sub></td>
 <td align="center"><strong>12</strong><br><sub>3D 可视化层</sub></td>
@@ -35,6 +37,30 @@
 </table>
 
 </div>
+
+---
+
+## 验证状态
+
+使用输出前请先阅读。完整方法与数据表：[VALIDATION.md](VALIDATION.md)。路线图：[ROADMAP.md](ROADMAP.md)。
+
+- **适合做什么。** 在 2013 年起的 9 个资产上做样本外测试，风险规避（Risk-Off）标签对未来 5% 回撤的预警效果约为随机水平的 1.7 倍，与滚动波动率四分位基准持平，而标签每年变化不到 8 次（基准为 23 次）。 这一结果来自开发样本；在 20 个未参与构建默认参数的资产上重新检验时，效应更小，且**未得到确认**（见 VALIDATION.md）。
+- **不是什么。** 它不是交易信号：包括基准在内，所有被测模型的风险调整后收益均未超过买入持有。滚动波动率四分位对下月波动率的解释力仍更高（27%，本模型为 15%）。
+- **四个体制名称并非都可靠。** 在真实数据上，Risk-Off 的行为与名称相符；Volatile Trend 与 Chop 并不像名称所示那样与 Calm Trend 区分开。请把输出理解为“是否处于 Risk-Off”。
+- **合成基准不再适用于默认配置。** 2.0 的默认参数基于真实数据拟合，在带标签的合成序列上的得分与随机猜测相当。早期版本引用的 80.6% 是样本内数字，现已撤销。
+
+按资产校准是可选的，大约能再提升一个百分点：
+
+```python
+from financial_dynamics import FinancialDynamicsPipeline, calibrate_unsupervised
+
+config = calibrate_unsupervised(training_df)        # 无需标签
+results = FinancialDynamicsPipeline(config).run(df)
+```
+
+用 `python scripts/run_real_data_validation.py` 复现真实数据结果。
+
+> **非投资建议。** 这是研究性软件。体制标签、预测和信号均为模型输出，按“现状”提供，不保证准确。请勿将其作为任何交易或投资决策的唯一依据。
 
 ---
 
@@ -180,50 +206,14 @@ python scripts/run_benchmark.py --config config/default.yaml
 
 ## 市场体制
 
-<table>
-<tr>
-<th width="180">体制</th>
-<th>特征描述</th>
-<th width="60">特征向量</th>
-<th width="160">参考姿态（示例）</th>
-</tr>
-<tr>
-<td>
-  <strong>平稳趋势</strong><br>
-  <sub>低风险，方向明确</sub>
-</td>
-<td>低波动率，强上行趋势，回撤极小，相关性稳定</td>
-<td><code>[0.1, 0.8, 0.05, 0.1, 0.1]</code></td>
-<td>逢低建仓</td>
-</tr>
-<tr>
-<td>
-  <strong>波动趋势</strong><br>
-  <sub>高能量，方向明确</sub>
-</td>
-<td>高波动率，方向性动量显著，回调后快速恢复</td>
-<td><code>[0.8, 0.7, 0.3, 0.5, 0.6]</code></td>
-<td>趋势跟踪</td>
-</tr>
-<tr>
-<td>
-  <strong>震荡</strong><br>
-  <sub>低能量，无方向</sub>
-</td>
-<td>低波动率，趋势微弱，均值回归，价格区间震荡</td>
-<td><code>[0.4, 0.2, 0.15, 0.3, 0.3]</code></td>
-<td>区间交易</td>
-</tr>
-<tr>
-<td>
-  <strong>风险规避</strong><br>
-  <sub>高风险，防御性</sub>
-</td>
-<td>高波动率，深度回撤，冲击聚集，压力传导</td>
-<td><code>[0.9, 0.3, 0.8, 0.9, 0.9]</code></td>
-<td>对冲 / 防御</td>
-</tr>
-</table>
+| 体制 | 设计含义 | 9 个资产的样本外表现 | 状态 |
+|---|---|---|---|
+| **Calm Trend** | 低风险，有方向 | 默认状态，占 77% 的交易日。滚动波动率 16.5%，下月波动率 17.6%。 | 实验性 |
+| **Volatile Trend** | 高能量，有方向 | 与 Calm Trend 无法区分：滚动波动率 16.2% 对 16.5%，且仅在 9 个资产中的 4 个更高。 | 实验性 |
+| **Chop** | 低能量，无方向 | 在每个资产上被选中的天数都不超过 1.4%。 | 实验性 |
+| **Risk-Off** | 高风险，防御 | 滚动波动率 37.2%，60 日收益 −6.8%。在全部 9 个资产上，下月波动率都高于 Calm Trend；一个月内出现 5% 回撤的天数占 29%，而 Calm Trend 为 20%。 | **部分验证** |
+
+初始质心见 [`config/default.yaml`](../config/default.yaml)。输出列 `risk_state`（`RISK_OFF` 或 `NOT_RISK_OFF`）是受支持的二态视图。各资产的体制画像：[v2_regime_profile.csv](validation/v2_regime_profile.csv)。
 
 ---
 
@@ -270,6 +260,7 @@ features:
   trend_window: 14             # 线性回归窗口
   drawdown_window: 60          # 滚动峰值窗口
   normalization_method: zscore # zscore | minmax
+  normalization_window: null   # 归一化窗口：null = 全部历史，或最近 N 根 K 线
 
 regimes:
   temperature: 1.0             # Softmax 温度参数（越低越锐利）
@@ -286,6 +277,7 @@ stabilization:
 risk:
   riskoff_confirmation_count: 3  # 触发风险规避所需的压力因子数
   overextension_decay: 0.02      # 体制疲劳衰减率
+  label_mode: held               # held | overlay（2.0 之前的行为）
 ```
 
 ---
@@ -293,7 +285,7 @@ risk:
 ## 测试
 
 ```bash
-pytest tests/ -v                          # 全部 268 项测试
+pytest tests/ -v                          # 全部 500 项测试
 pytest tests/test_phase0_features.py -v   # 特征工程
 pytest tests/test_pipeline_integration.py # 端到端测试
 pytest tests/test_stress.py               # 数值稳定性

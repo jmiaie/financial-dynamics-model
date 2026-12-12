@@ -27,7 +27,7 @@
 <table>
 <tr>
 <td align="center"><strong>Chronology-Safe</strong><br><sub>Validation</sub></td>
-<td align="center"><strong>321</strong><br><sub>Tests</sub></td>
+<td align="center"><strong>502</strong><br><sub>Tests</sub></td>
 <td align="center"><strong>5</strong><br><sub>Pipeline Phases</sub></td>
 <td align="center"><strong>4</strong><br><sub>Market Regimes</sub></td>
 <td align="center"><strong>12</strong><br><sub>3D Viz Layers</sub></td>
@@ -42,7 +42,7 @@
 
 Historical regime study (details: [technical paper](publication/historical-regime-study/TECHNICAL-PAPER.md),
 [full report](research/historical-market-regime-study.md), artifacts in [`results/historical_regimes/`](results/historical_regimes/)).
-Pre-registered, frozen configuration; SPY daily data over development/formation (2015–2023),
+Pre-registered, frozen configuration (the 1.x defaults, now `PipelineConfig.legacy_v1()`); SPY daily data over development/formation (2015–2023),
 validation (2024), and a single-run 2025 holdout, against four simple benchmarks. This is a study of
 subsequent **risk characteristics** by regime, **not** a forecasting or trading-alpha claim.
 
@@ -79,6 +79,33 @@ The `results/synthetic/`, `results/benchmarks/`, `results/temporal_validation/` 
 `results/walk_forward/` directories are empty placeholders: no results are committed there, and no
 script in this repository currently writes to them. Only `results/historical_regimes/` holds
 committed results.
+
+---
+
+## Out-of-sample validation of the 2.0 defaults
+
+The study above characterizes the 1.x configuration. Version 2.0 changed three defaults (full-history normalization, centroids fitted to real data, and a final label that follows the stabilized regime), and this section reports how those defaults were validated. Full method and tables: [docs/VALIDATION.md](docs/VALIDATION.md). Plan: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+**The pre-registered study is unaffected.** It and the forecast ledger run on `PipelineConfig.legacy_v1()`, which reproduces the 1.x defaults exactly, so their frozen results do not move.
+
+- **What it may be good for.** On the nine development assets the Risk-Off label preceded 5% drawdowns about 1.7 times as often as an average day, level with a trailing-volatility quartile, and it changes under 8 times a year against the quartile's 23. That is a development-sample result: see the re-test below.
+- **What it is not.** It is not a trading signal: no model tested, baselines included, beat buy-and-hold on risk-adjusted return. A trailing-volatility quartile still explains more of next-month volatility (27% against 15%).
+- **Re-tested on unseen assets: not confirmed.** On 20 ETFs that played no part in choosing the defaults, scored from 2019-08-06 under a protocol frozen beforehand, a 5% drawdown followed Risk-Off 6.6 percentage points more often than other days (95% interval −2.4 to +14.5), against about +10 on the development assets. The interval includes zero and the test could only detect an effect of about 12 points, so it neither confirms nor rules out the warning. Since 2022 the estimate is about zero. A trailing-volatility rule did about as well (+7.3). Report: [research/validation_v2/REPORT.md](research/validation_v2/REPORT.md).
+- **The four regime names are not all reliable.** On real data Risk-Off behaves as named; Volatile Trend and Chop do not separate from Calm Trend in the way their names suggest. Read the output as "Risk-Off or not".
+- **The synthetic benchmark no longer applies to the defaults.** The 2.0 defaults are fitted to real data and score at chance on the labelled synthetic series. Earlier releases quoted 80.6% on that series; it was an in-sample figure and has been retired.
+
+Per-asset calibration is optional and adds about one point:
+
+```python
+from financial_dynamics import FinancialDynamicsPipeline, calibrate_unsupervised
+
+config = calibrate_unsupervised(training_df)        # no labels needed
+results = FinancialDynamicsPipeline(config).run(df)
+```
+
+Reproduce the real-data numbers with `python scripts/run_real_data_validation.py` (and `python scripts/run_regime_profile.py`).
+
+**Re-registered, and re-tested.** The Risk-Off drawdown result was found on the assets used to choose the 2.0 defaults, so it was re-tested on 20 assets that were not, under a protocol frozen before any of their prices were opened ([`research/validation_v2/PROTOCOL.md`](research/validation_v2/PROTOCOL.md)). The result is in [`research/validation_v2/REPORT.md`](research/validation_v2/REPORT.md): not confirmed. A weekly timestamped ledger tests the label prospectively ([`research/forecast_ledger_v2/PROTOCOL.md`](research/forecast_ledger_v2/PROTOCOL.md)); its scoring date is 2027-12-31.
 
 ---
 
@@ -168,7 +195,7 @@ from financial_dynamics import FinancialDynamicsPipeline
 from financial_dynamics.data_loader import fetch_ohlcv
 
 # Fetch data & run pipeline
-df = fetch_ohlcv("SPY", period="1y", interval="1d")
+df = fetch_ohlcv("SPY", period="5y", interval="1d")  # supply at least 2 years of daily bars
 pipeline = FinancialDynamicsPipeline()
 results = pipeline.run(df)
 
@@ -176,6 +203,7 @@ results = pipeline.run(df)
 current = results["risk_adjusted_regime"].iloc[-1]
 confidence = results["post_prob_CALM_TREND"].iloc[-1]
 print(f"Regime: {current} ({confidence:.1%} confidence)")
+print(f"Risk state: {results['risk_state'].iloc[-1]}")  # RISK_OFF or NOT_RISK_OFF
 
 # Forecast next 10 bars
 forecast = pipeline.forecast(horizon=10)
@@ -197,7 +225,7 @@ See [`notebooks/regime_detection_quickstart.ipynb`](notebooks/regime_detection_q
 
 ```bash
 # Installed command (after pip install)
-fdm SPY --period 1y --forecast 20
+fdm SPY --period 5y --forecast 20
 fdm AAPL --period 2y --interval 1d
 
 # Or via module
@@ -260,45 +288,14 @@ python scripts/run_benchmark.py --config config/default.yaml
 
 ## Market Regimes
 
-<table>
-<tr>
-<th width="180">Regime</th>
-<th>Characteristics</th>
-<th width="60">Feature Signature</th>
-</tr>
-<tr>
-<td>
-  <strong>Calm Trend</strong><br>
-  <sub>Low risk, directional</sub>
-</td>
-<td>Low volatility, strong uptrend, minimal drawdown, stable correlations</td>
-<td><code>[0.1, 0.8, 0.05, 0.1, 0.1]</code></td>
-</tr>
-<tr>
-<td>
-  <strong>Volatile Trend</strong><br>
-  <sub>High energy, directional</sub>
-</td>
-<td>High volatility, directional momentum, recoveries from dips</td>
-<td><code>[0.8, 0.7, 0.3, 0.5, 0.6]</code></td>
-</tr>
-<tr>
-<td>
-  <strong>Chop</strong><br>
-  <sub>Low energy, directionless</sub>
-</td>
-<td>Low volatility, weak trend, mean-reverting, range-bound</td>
-<td><code>[0.4, 0.2, 0.15, 0.3, 0.3]</code></td>
-</tr>
-<tr>
-<td>
-  <strong>Risk-Off</strong><br>
-  <sub>High risk, defensive</sub>
-</td>
-<td>High volatility, deep drawdowns, shock clusters, stress contagion</td>
-<td><code>[0.9, 0.3, 0.8, 0.9, 0.9]</code></td>
-</tr>
-</table>
+| Regime | Intended meaning | What nine assets show (out of sample) | Status |
+|---|---|---|---|
+| **Calm Trend** | Low risk, directional | The default state, selected on 77% of days. Trailing volatility 16.5%, next-month volatility 17.6%. | Experimental |
+| **Volatile Trend** | High energy, directional | Not distinguishable from Calm Trend: trailing volatility 16.2% against 16.5%, and higher on only four of nine assets. | Experimental |
+| **Chop** | Low energy, directionless | Selected on at most 1.4% of days on every asset. | Experimental |
+| **Risk-Off** | High risk, defensive | Trailing volatility 37.2%, 60-day return −6.8%. Next-month volatility is above Calm Trend on all nine assets, and a 5% drawdown follows within a month on 29% of days against 20%. | **Partly validated** |
+
+Starting centroids are in [`config/default.yaml`](config/default.yaml). The output column `risk_state` (`RISK_OFF` or `NOT_RISK_OFF`) is the supported two-state view. Per-asset profiles: [docs/validation/v2_regime_profile.csv](docs/validation/v2_regime_profile.csv).
 
 ---
 
@@ -337,7 +334,7 @@ The interactive 3D visualization projects the 5D feature space onto 3 principal 
 
 ## Configuration
 
-All parameters in [`config/default.yaml`](config/default.yaml):
+All parameters in [`config/default.yaml`](config/default.yaml). To reproduce 1.x results exactly, use `PipelineConfig.legacy_v1()`.
 
 ```yaml
 features:
@@ -345,6 +342,7 @@ features:
   trend_window: 14             # Linear regression window
   drawdown_window: 60          # Rolling peak window
   normalization_method: zscore # zscore | minmax
+  normalization_window: null   # null = all history seen so far; an integer = trailing bars
 
 regimes:
   temperature: 1.0             # Softmax temperature (lower = sharper)
@@ -361,13 +359,14 @@ stabilization:
 risk:
   riskoff_confirmation_count: 3  # Stressors needed for Risk-Off
   overextension_decay: 0.02      # Regime fatigue rate
+  label_mode: held               # held | overlay (pre-2.0 behaviour)
 ```
 
 ---
 
 ## Testing
 
-**321 tests** across **23 test files** — 93% line coverage of `financial_dynamics` when last measured (90% minimum enforced in CI).
+**502 tests** across **34 test files** — 93% line coverage of `financial_dynamics` when last measured (90% minimum enforced in CI).
 
 ```bash
 make test            # run full suite
@@ -535,7 +534,7 @@ See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for Porkbun DNS + Streamlit Cloud
 | Class | Import | Description |
 |-------|--------|-------------|
 | `FinancialDynamicsPipeline` | `financial_dynamics` | Main orchestrator — `.run(df)` for batch, `.step(bar)` for streaming |
-| `PipelineConfig` | `financial_dynamics.config` | Typed configuration with YAML loading |
+| `PipelineConfig` | `financial_dynamics.config` | Typed configuration with YAML loading; `PipelineConfig.legacy_v1()` restores the 1.x defaults |
 | `Regime` | `financial_dynamics.types` | `IntEnum`: CALM_TREND, VOLATILE_TREND, CHOP, RISK_OFF |
 | `BarState` | `financial_dynamics.types` | Per-bar state flowing through all 5 phases |
 | `FeatureVector` | `financial_dynamics.types` | 5D normalized feature vector (vol, trend, drawdown, corr, shock) |
@@ -558,6 +557,9 @@ See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for Porkbun DNS + Streamlit Cloud
 | `fetch_ohlcv(symbol)` | `DataFrame` | Load OHLCV data from Yahoo Finance |
 | `fetch_multi_asset(symbol, refs)` | `DataFrame` | OHLCV + cross-asset reference close prices |
 | `detector.check(bar_state)` | `list[Signal]` | Check for actionable signals on a bar |
+| `risk_status(results)` | `RiskStatus` | Current Risk-Off state and how long it has lasted |
+| `risk_off_spans(results)` | `list` | Contiguous Risk-Off periods |
+| `calibrate_unsupervised(df)` | `PipelineConfig` | Fit centroids to an asset's own history, no labels needed |
 | `save_state(pipeline, path)` | `None` | Serialize pipeline state to JSON |
 | `load_state(path)` | `Pipeline` | Restore pipeline from saved state |
 
@@ -579,6 +581,7 @@ See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for Porkbun DNS + Streamlit Cloud
 | `post_prob_{REGIME}` | float | Phase 2 Bayesian posterior probabilities |
 | `stabilized_regime` | str | Phase 3 temporally stabilized regime |
 | `risk_adjusted_regime` | str | Phase 4 final regime assignment |
+| `risk_state` | str | `RISK_OFF` or `NOT_RISK_OFF`: the two-state view (Risk-Off or not) |
 | `risk_overlays` | dict | Risk conditioning flags applied |
 
 </details>
@@ -591,6 +594,8 @@ See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for Porkbun DNS + Streamlit Cloud
 |----------|-------------|
 | [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) | Streamlit Cloud, Docker, custom domain |
 | [STREAMLIT_QUICK_START.md](STREAMLIT_QUICK_START.md) | Run the dashboard locally |
+| [docs/VALIDATION.md](docs/VALIDATION.md) | Out-of-sample validation of the 2.0 defaults, with per-asset results |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Tracked sprint and phase plan |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, code style, architecture |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes and version history |
 | [notebooks/regime_detection_quickstart.ipynb](notebooks/regime_detection_quickstart.ipynb) | Synthetic offline regime-detection quickstart |

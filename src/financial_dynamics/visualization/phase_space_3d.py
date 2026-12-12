@@ -377,7 +377,7 @@ def _build_velocity_trajectory(
     speeds[1:] = np.linalg.norm(np.diff(projected, axis=0), axis=1)
     speeds[0] = speeds[1]
 
-    color_vals = speeds / (speeds.max() + 1e-10)
+    color_vals = speeds / (float(np.max(speeds)) + 1e-10)
 
     return go.Scatter3d(
         x=projected[:, 0],

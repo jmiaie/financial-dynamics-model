@@ -158,8 +158,10 @@ def main(argv: list[str] | None = None) -> int:
         return 4
     primary = args.primary_symbol or symbols[0]
     references = [s for s in symbols if s != primary]
-    id_prefix = f"fdm_hist_regime_v1_robustness_{primary.lower()}" if is_robustness else (
-        "fdm_hist_regime_v1"
+    id_prefix = (
+        f"fdm_hist_regime_v1_robustness_{primary.lower()}"
+        if is_robustness
+        else ("fdm_hist_regime_v1")
     )
     horizons = tuple(
         int(h)

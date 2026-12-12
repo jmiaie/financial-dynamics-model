@@ -123,7 +123,7 @@ def regime_classification_report(
             }
         )
 
-        weight = support / total_support if total_support > 0 else 0.0
+        weight = float(support) / float(total_support) if total_support > 0 else 0.0
         weighted_p += precision * weight
         weighted_r += recall * weight
         weighted_f1 += f1 * weight

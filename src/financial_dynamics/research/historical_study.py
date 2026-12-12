@@ -150,7 +150,9 @@ def pipeline_config_from_experiment_yaml(path: Path) -> tuple[dict[str, Any], Pi
     if not isinstance(raw, dict):
         raise ValueError(f"Experiment config must be a mapping: {path}")
 
-    config = PipelineConfig()
+    # The study is frozen on the 1.x defaults ("default centroids retained"). Start from
+    # legacy_v1() so changing the package defaults never moves frozen or prospective results.
+    config = PipelineConfig.legacy_v1()
     model = raw.get("model") or {}
     features = model.get("features") or {}
     for key in (
@@ -185,6 +187,11 @@ def pipeline_config_from_experiment_yaml(path: Path) -> tuple[dict[str, Any], Pi
     return raw, config
 
 
+# RiskConfig fields added in 2.0. They are omitted from the snapshot so that a re-run of the
+# frozen study writes byte-identical result files; the study always runs on legacy_v1().
+_POST_V1_RISK_KEYS = frozenset({"label_mode", "riskoff_entry_probability", "riskoff_release_bars"})
+
+
 def snapshot_pipeline_config(config: PipelineConfig) -> dict[str, Any]:
     return {
         "features": vars(deepcopy(config.features)),
@@ -194,7 +201,9 @@ def snapshot_pipeline_config(config: PipelineConfig) -> dict[str, Any]:
         },
         "transitions": vars(deepcopy(config.transitions)),
         "stabilization": vars(deepcopy(config.stabilization)),
-        "risk": vars(deepcopy(config.risk)),
+        "risk": {
+            k: v for k, v in vars(deepcopy(config.risk)).items() if k not in _POST_V1_RISK_KEYS
+        },
     }
 
 

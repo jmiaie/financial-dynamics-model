@@ -16,7 +16,9 @@ class TestCLI:
         )
         assert result.returncode == 0
         assert "financial-dynamics" in result.stdout
-        assert "1.1.0" in result.stdout
+        from financial_dynamics import __version__
+
+        assert __version__ in result.stdout
 
     def test_help_flag(self):
         result = subprocess.run(

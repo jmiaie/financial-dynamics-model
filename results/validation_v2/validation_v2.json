@@ -1,0 +1,742 @@
+{
+  "code_commit": "929917264a4e3fb446bcbe1a86cbaac0db08515a",
+  "config_sha256": "66c032ded9918b75a16fd949dc66a49e08ece4d8fc374971168a58505303c311",
+  "confirmatory": {
+    "per_asset": {
+      "DBC": {
+        "buy_and_hold": {
+          "cagr": 0.1215570939,
+          "max_drawdown": 0.3514515108,
+          "sharpe": 0.6893186027,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.1042698659,
+        "eta_squared_volatility_rule": 0.1556665634,
+        "overlay": {
+          "cagr": 0.1073688484,
+          "max_drawdown": 0.2127298828,
+          "sharpe": 0.7126257337,
+          "time_in_market": 0.8486984816
+        },
+        "rate_difference_fdm": 0.01401888685,
+        "rate_difference_volatility_rule": 0.02082144986,
+        "risk_off_share": 0.1513015184,
+        "switches_per_year_fdm": 2.73318872,
+        "switches_per_year_volatility_rule": 6.8329718
+      },
+      "DIA": {
+        "buy_and_hold": {
+          "cagr": 0.117485132,
+          "max_drawdown": 0.3669610763,
+          "sharpe": 0.678707282,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.2034181817,
+        "eta_squared_volatility_rule": 0.2355835873,
+        "overlay": {
+          "cagr": 0.06916955673,
+          "max_drawdown": 0.222066224,
+          "sharpe": 0.5865065825,
+          "time_in_market": 0.8660520607
+        },
+        "rate_difference_fdm": 0.02355597988,
+        "rate_difference_volatility_rule": 0.09309766351,
+        "risk_off_share": 0.1339479393,
+        "switches_per_year_fdm": 2.186550976,
+        "switches_per_year_volatility_rule": 4.78308026
+      },
+      "EWG": {
+        "buy_and_hold": {
+          "cagr": 0.08707822887,
+          "max_drawdown": 0.4343595303,
+          "sharpe": 0.4822356533,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.2510936418,
+        "eta_squared_volatility_rule": 0.3309656268,
+        "overlay": {
+          "cagr": 0.03005093794,
+          "max_drawdown": 0.3121862671,
+          "sharpe": 0.2628574465,
+          "time_in_market": 0.8530368764
+        },
+        "rate_difference_fdm": 0.1655119451,
+        "rate_difference_volatility_rule": 0.1577081246,
+        "risk_off_share": 0.1469631236,
+        "switches_per_year_fdm": 1.36659436,
+        "switches_per_year_volatility_rule": 4.646420824
+      },
+      "EWJ": {
+        "buy_and_hold": {
+          "cagr": 0.09935042799,
+          "max_drawdown": 0.3314406715,
+          "sharpe": 0.5865418202,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.08861610455,
+        "eta_squared_volatility_rule": 0.1192137454,
+        "overlay": {
+          "cagr": 0.0424987796,
+          "max_drawdown": 0.3274322627,
+          "sharpe": 0.3349723488,
+          "time_in_market": 0.9034707158
+        },
+        "rate_difference_fdm": -0.1250113389,
+        "rate_difference_volatility_rule": -0.004800949012,
+        "risk_off_share": 0.09707158351,
+        "switches_per_year_fdm": 1.776572668,
+        "switches_per_year_volatility_rule": 7.242950108
+      },
+      "EWZ": {
+        "buy_and_hold": {
+          "cagr": 0.0188818065,
+          "max_drawdown": 0.5699235546,
+          "sharpe": 0.2351569339,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.187650679,
+        "eta_squared_volatility_rule": 0.231309573,
+        "overlay": {
+          "cagr": 0.02765429267,
+          "max_drawdown": 0.4568389195,
+          "sharpe": 0.2414393061,
+          "time_in_market": 0.9408893709
+        },
+        "rate_difference_fdm": 0.1381815119,
+        "rate_difference_volatility_rule": 0.09332727992,
+        "risk_off_share": 0.05965292842,
+        "switches_per_year_fdm": 0.409978308,
+        "switches_per_year_volatility_rule": 5.603036876
+      },
+      "IEF": {
+        "buy_and_hold": {
+          "cagr": -0.003928563627,
+          "max_drawdown": 0.239247304,
+          "sharpe": -0.01749354063,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.2807325877,
+        "eta_squared_volatility_rule": 0.4102361205,
+        "overlay": {
+          "cagr": -0.002585745215,
+          "max_drawdown": 0.1723827909,
+          "sharpe": -0.02487785818,
+          "time_in_market": 0.7331887202
+        },
+        "rate_difference_fdm": 0.05894308943,
+        "rate_difference_volatility_rule": 0.04625199362,
+        "risk_off_share": 0.2668112798,
+        "switches_per_year_fdm": 3.006507592,
+        "switches_per_year_volatility_rule": 6.696312364
+      },
+      "LQD": {
+        "buy_and_hold": {
+          "cagr": 0.00981803974,
+          "max_drawdown": 0.249548663,
+          "sharpe": 0.1483234477,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.2369338876,
+        "eta_squared_volatility_rule": 0.2004464042,
+        "overlay": {
+          "cagr": -0.01101346438,
+          "max_drawdown": 0.2190478287,
+          "sharpe": -0.1482247145,
+          "time_in_market": 0.7635574837
+        },
+        "rate_difference_fdm": 0.1106771264,
+        "rate_difference_volatility_rule": 0.07105383983,
+        "risk_off_share": 0.2364425163,
+        "switches_per_year_fdm": 2.459869848,
+        "switches_per_year_volatility_rule": 10.93275488
+      },
+      "MDY": {
+        "buy_and_hold": {
+          "cagr": 0.1114565054,
+          "max_drawdown": 0.4222243421,
+          "sharpe": 0.5692192924,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.1791373997,
+        "eta_squared_volatility_rule": 0.2302360082,
+        "overlay": {
+          "cagr": 0.05619807922,
+          "max_drawdown": 0.3341044156,
+          "sharpe": 0.4102385023,
+          "time_in_market": 0.8530368764
+        },
+        "rate_difference_fdm": -0.01949720158,
+        "rate_difference_volatility_rule": 0.04419402508,
+        "risk_off_share": 0.1469631236,
+        "switches_per_year_fdm": 2.186550976,
+        "switches_per_year_volatility_rule": 6.422993492
+      },
+      "SLV": {
+        "buy_and_hold": {
+          "cagr": 0.1466208058,
+          "max_drawdown": 0.6511363572,
+          "sharpe": 0.5583819182,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.2222252039,
+        "eta_squared_volatility_rule": 0.3063962757,
+        "overlay": {
+          "cagr": 0.1181656909,
+          "max_drawdown": 0.417038054,
+          "sharpe": 0.546445631,
+          "time_in_market": 0.8053145336
+        },
+        "rate_difference_fdm": 0.1151913429,
+        "rate_difference_volatility_rule": 0.05624136394,
+        "risk_off_share": 0.1952277657,
+        "switches_per_year_fdm": 1.776572668,
+        "switches_per_year_volatility_rule": 7.789587852
+      },
+      "TIP": {
+        "buy_and_hold": {
+          "cagr": 0.01911871127,
+          "max_drawdown": 0.1450927169,
+          "sharpe": 0.3288768625,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.3030831278,
+        "eta_squared_volatility_rule": 0.3712079945,
+        "overlay": {
+          "cagr": 0.01645046667,
+          "max_drawdown": 0.1235759535,
+          "sharpe": 0.375511344,
+          "time_in_market": 0.8470715835
+        },
+        "rate_difference_fdm": 0.03247177618,
+        "rate_difference_volatility_rule": 0.02502656591,
+        "risk_off_share": 0.1529284165,
+        "switches_per_year_fdm": 1.913232104,
+        "switches_per_year_volatility_rule": 5.603036876
+      },
+      "VNQ": {
+        "buy_and_hold": {
+          "cagr": 0.0522021683,
+          "max_drawdown": 0.4239816894,
+          "sharpe": 0.3387325357,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.2049627617,
+        "eta_squared_volatility_rule": 0.2832483741,
+        "overlay": {
+          "cagr": 0.06316453772,
+          "max_drawdown": 0.3397699874,
+          "sharpe": 0.4374532972,
+          "time_in_market": 0.9273318872
+        },
+        "rate_difference_fdm": 0.1672189673,
+        "rate_difference_volatility_rule": 0.1319085139,
+        "risk_off_share": 0.0726681128,
+        "switches_per_year_fdm": 1.093275488,
+        "switches_per_year_volatility_rule": 3.826464208
+      },
+      "XLB": {
+        "buy_and_hold": {
+          "cagr": 0.1110236797,
+          "max_drawdown": 0.371438684,
+          "sharpe": 0.5820106576,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.1807190899,
+        "eta_squared_volatility_rule": 0.2702591857,
+        "overlay": {
+          "cagr": 0.04877577118,
+          "max_drawdown": 0.3227070636,
+          "sharpe": 0.3626628645,
+          "time_in_market": 0.8882863341
+        },
+        "rate_difference_fdm": -0.01921633614,
+        "rate_difference_volatility_rule": 0.04031954734,
+        "risk_off_share": 0.1117136659,
+        "switches_per_year_fdm": 1.639913232,
+        "switches_per_year_volatility_rule": 4.78308026
+      },
+      "XLE": {
+        "buy_and_hold": {
+          "cagr": 0.1599070058,
+          "max_drawdown": 0.606045635,
+          "sharpe": 0.6174280924,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.2556270888,
+        "eta_squared_volatility_rule": 0.3900381665,
+        "overlay": {
+          "cagr": 0.07667045826,
+          "max_drawdown": 0.4216372584,
+          "sharpe": 0.4443540259,
+          "time_in_market": 0.7944685466
+        },
+        "rate_difference_fdm": 0.1368176204,
+        "rate_difference_volatility_rule": 0.1244349896,
+        "risk_off_share": 0.2055314534,
+        "switches_per_year_fdm": 1.913232104,
+        "switches_per_year_volatility_rule": 7.926247289
+      },
+      "XLF": {
+        "buy_and_hold": {
+          "cagr": 0.1283803383,
+          "max_drawdown": 0.4286253426,
+          "sharpe": 0.6264609597,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.1941355818,
+        "eta_squared_volatility_rule": 0.2258826435,
+        "overlay": {
+          "cagr": 0.1282133176,
+          "max_drawdown": 0.2580534231,
+          "sharpe": 0.7620340701,
+          "time_in_market": 0.9338394794
+        },
+        "rate_difference_fdm": 0.1413055001,
+        "rate_difference_volatility_rule": 0.04502158624,
+        "risk_off_share": 0.06616052061,
+        "switches_per_year_fdm": 0.546637744,
+        "switches_per_year_volatility_rule": 4.373101952
+      },
+      "XLI": {
+        "buy_and_hold": {
+          "cagr": 0.1392836068,
+          "max_drawdown": 0.4233410282,
+          "sharpe": 0.7075843039,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.2026942466,
+        "eta_squared_volatility_rule": 0.2113138212,
+        "overlay": {
+          "cagr": 0.05859800342,
+          "max_drawdown": 0.2751050202,
+          "sharpe": 0.4382948301,
+          "time_in_market": 0.8796095445
+        },
+        "rate_difference_fdm": -0.0303216253,
+        "rate_difference_volatility_rule": 0.01006645716,
+        "risk_off_share": 0.1203904555,
+        "switches_per_year_fdm": 1.36659436,
+        "switches_per_year_volatility_rule": 6.422993492
+      },
+      "XLK": {
+        "buy_and_hold": {
+          "cagr": 0.2287607207,
+          "max_drawdown": 0.3355905524,
+          "sharpe": 0.87681519,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.1611541041,
+        "eta_squared_volatility_rule": 0.265551494,
+        "overlay": {
+          "cagr": 0.1493750292,
+          "max_drawdown": 0.2333950477,
+          "sharpe": 0.8888922452,
+          "time_in_market": 0.6643167028
+        },
+        "rate_difference_fdm": 0.1326939234,
+        "rate_difference_volatility_rule": 0.1950370834,
+        "risk_off_share": 0.3362255965,
+        "switches_per_year_fdm": 3.689804772,
+        "switches_per_year_volatility_rule": 10.93275488
+      },
+      "XLP": {
+        "buy_and_hold": {
+          "cagr": 0.09523958895,
+          "max_drawdown": 0.2451225362,
+          "sharpe": 0.6444517903,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.106552514,
+        "eta_squared_volatility_rule": 0.1817358728,
+        "overlay": {
+          "cagr": 0.03965627397,
+          "max_drawdown": 0.2616482567,
+          "sharpe": 0.3865071211,
+          "time_in_market": 0.8362255965
+        },
+        "rate_difference_fdm": 0.06297486404,
+        "rate_difference_volatility_rule": 0.06850320116,
+        "risk_off_share": 0.1637744035,
+        "switches_per_year_fdm": 3.279826464,
+        "switches_per_year_volatility_rule": 8.199566161
+      },
+      "XLU": {
+        "buy_and_hold": {
+          "cagr": 0.08959379873,
+          "max_drawdown": 0.3606675553,
+          "sharpe": 0.5128446054,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.1314793464,
+        "eta_squared_volatility_rule": 0.103484532,
+        "overlay": {
+          "cagr": 0.02796290599,
+          "max_drawdown": 0.4135008126,
+          "sharpe": 0.261348442,
+          "time_in_market": 0.8389370933
+        },
+        "rate_difference_fdm": -0.01292472515,
+        "rate_difference_volatility_rule": 0.03130215702,
+        "risk_off_share": 0.1610629067,
+        "switches_per_year_fdm": 1.913232104,
+        "switches_per_year_volatility_rule": 11.7527115
+      },
+      "XLV": {
+        "buy_and_hold": {
+          "cagr": 0.124543856,
+          "max_drawdown": 0.2840431428,
+          "sharpe": 0.7478702533,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.1629152905,
+        "eta_squared_volatility_rule": 0.2130482352,
+        "overlay": {
+          "cagr": 0.09251791792,
+          "max_drawdown": 0.178932111,
+          "sharpe": 0.7220882831,
+          "time_in_market": 0.8627982646
+        },
+        "rate_difference_fdm": 0.0712696055,
+        "rate_difference_volatility_rule": 0.02964870673,
+        "risk_off_share": 0.1372017354,
+        "switches_per_year_fdm": 2.186550976,
+        "switches_per_year_volatility_rule": 6.14967462
+      },
+      "XLY": {
+        "buy_and_hold": {
+          "cagr": 0.1155423578,
+          "max_drawdown": 0.3966957027,
+          "sharpe": 0.5673204027,
+          "time_in_market": 1.0
+        },
+        "eta_squared_fdm": 0.3009620999,
+        "eta_squared_volatility_rule": 0.2272032877,
+        "overlay": {
+          "cagr": 0.09497216856,
+          "max_drawdown": 0.2276772195,
+          "sharpe": 0.6343018355,
+          "time_in_market": 0.7684381779
+        },
+        "rate_difference_fdm": 0.1498523397,
+        "rate_difference_volatility_rule": 0.1721708326,
+        "risk_off_share": 0.2315618221,
+        "switches_per_year_fdm": 1.913232104,
+        "switches_per_year_volatility_rule": 9.702819957
+      }
+    },
+    "primary": {
+      "ci95_high": 0.1447098173,
+      "ci95_low": -0.02371721732,
+      "estimate": 0.0656856626,
+      "minimum_detectable_effect": 0.1193355676,
+      "n_boot": 5000,
+      "outcome": "not_confirmed",
+      "statistic": "mean over assets of P(drawdown | Risk-Off) - P(drawdown | not Risk-Off)",
+      "std_error": 0.04261984556
+    },
+    "secondary": {
+      "assets_excluded_from_primary_mean": [],
+      "assets_in_primary_mean": [
+        "DBC",
+        "DIA",
+        "EWG",
+        "EWJ",
+        "EWZ",
+        "IEF",
+        "LQD",
+        "MDY",
+        "SLV",
+        "TIP",
+        "VNQ",
+        "XLB",
+        "XLE",
+        "XLF",
+        "XLI",
+        "XLK",
+        "XLP",
+        "XLU",
+        "XLV",
+        "XLY"
+      ],
+      "fdm_minus_volatility_rule": {
+        "ci95_high": 0.04690546853,
+        "ci95_low": -0.07539966959,
+        "estimate": -0.006881059019,
+        "minimum_detectable_effect": 0.08475265272,
+        "n_boot": 5000,
+        "std_error": 0.03026880454
+      },
+      "label_stability": {
+        "assets": 20,
+        "assets_where_fdm_changes_less_often": 20,
+        "median_switches_per_year_fdm": 1.913232104,
+        "median_switches_per_year_volatility_rule": 6.559652928,
+        "sign_test_p": 1.907348633e-06
+      },
+      "overlay_versus_buy_and_hold": {
+        "assets": 20,
+        "assets_with_higher_sharpe": 7,
+        "claim_threshold": 15,
+        "edge_claimed": false
+      },
+      "volatility_information": {
+        "assets": 20,
+        "assets_where_volatility_rule_higher": 17,
+        "mean_eta_squared_fdm": 0.1979181402,
+        "mean_eta_squared_volatility_rule": 0.2481513756,
+        "sign_test_p": 0.002576828003
+      },
+      "volatility_rule_rate_difference": {
+        "ci95_high": 0.1352635867,
+        "ci95_low": 0.01090913516,
+        "estimate": 0.07256672162,
+        "minimum_detectable_effect": 0.0877286125,
+        "n_boot": 5000,
+        "std_error": 0.03133164732
+      }
+    }
+  },
+  "excluded_assets": {},
+  "experiment_id": "fdm_validation_v2",
+  "input_sha256": {
+    "DBC.csv": "ba585fc27fb99f42b7d60f873100cf0da923399ddbe64d22bb7ac4bce73de293",
+    "DIA.csv": "71e093c8605a91da74581114eba40f4ee08568c8cb34df3f11c1a46568f67d67",
+    "EWG.csv": "69744d7fb15e8df6af0c661df3b4571180b2731b3fd9a54d235481b85feeaeea",
+    "EWJ.csv": "149483bdf603d10a5340a084beac12c24679db84cdbbfc679325cad2bfa6869f",
+    "EWZ.csv": "dda11895fd0f4aecb77599e36822275067338800092c4f4289ffdac22df7e9b6",
+    "IEF.csv": "dc28a296ae36b51e57616d898be9b26831df6cfade6ea2c57e0b97cbb62e34a1",
+    "LQD.csv": "0726666fb0a644ecf983bb2b17f1d7692593695803f0cdb3a0df54838622f464",
+    "MDY.csv": "403ce5860fc1384f8a761f5fd0e482853acbeb10d4320c473f54e8a0e8411d7f",
+    "SLV.csv": "872f3a5e863cdc97c50de0bfc6c8feb9ec6200e533716f70059c3eb6ee287258",
+    "TIP.csv": "742c3e065639135df3694e55740bbf65c965245cec2a5087bfb0f01828322e4b",
+    "VNQ.csv": "419e5295dcfc36e6e8085beccc55eec03c1d457ad4d36d41f067e91414cd838a",
+    "XLB.csv": "c162ceb5a8c6f5c92c444f34c44887dc8757aa172038535783a9e19a9a440acf",
+    "XLE.csv": "8bc316e283e900c0586c5c733ec176eff2e0754205ee02a186868b6dd9bc6bd9",
+    "XLF.csv": "4b3d164980c901a7ca2fd3f478fe41970bec270920537b7e58b58a9b79aa10fb",
+    "XLI.csv": "95dc6561264d9a03fece3141bc7a4e4f0bb9920f254c2f9543612086c3b9cbcd",
+    "XLK.csv": "409224967be728e34e921d6e9e36497f579e2828149870a9cfe8226e2aab2b3d",
+    "XLP.csv": "a142ef61bff40de3fc59f8a978e2c6993a471a82b19a2d20f2f83317b7dead5d",
+    "XLU.csv": "f84483a5b1637791b58a455c4aa0743bcd43abe4b0dea1487dd115f92d7c163f",
+    "XLV.csv": "b3897dd0bfd0cd43fb5714663a47c75c8b4ed67cda0094a65fe9e8205f6fa278",
+    "XLY.csv": "9b1625249b8cd736ca66faadb89a553cb77e9d52ff6d8749f6c24b586354c372"
+  },
+  "pipeline_config_effective": {
+    "features": {
+      "correlation_window": 20,
+      "drawdown_window": 60,
+      "feature_weights": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "normalization_method": "zscore",
+      "normalization_window": null,
+      "reference_symbols": [],
+      "shock_threshold": 2.0,
+      "trend_window": 14,
+      "volatility_span": 20
+    },
+    "regimes": {
+      "centroids": {
+        "CALM_TREND": [
+          0.41,
+          0.44,
+          0.41,
+          0.41,
+          0.36
+        ],
+        "CHOP": [
+          0.46,
+          0.43,
+          0.42,
+          0.44,
+          0.74
+        ],
+        "RISK_OFF": [
+          0.81,
+          0.66,
+          0.76,
+          0.47,
+          0.5
+        ],
+        "VOLATILE_TREND": [
+          0.41,
+          0.44,
+          0.38,
+          0.8,
+          0.39
+        ]
+      },
+      "temperature": 1.0
+    },
+    "risk": {
+      "chop_penalty_factor": 0.1,
+      "chop_penalty_window": 30,
+      "correlation_stress_threshold": 0.6,
+      "drawdown_threshold": 0.5,
+      "label_mode": "held",
+      "overextension_decay": 0.02,
+      "overextension_window": 50,
+      "riskoff_confirmation_count": 3,
+      "riskoff_entry_probability": 0.2,
+      "riskoff_release_bars": 5,
+      "shock_threshold": 0.7
+    },
+    "stabilization": {
+      "hysteresis_threshold": 0.15,
+      "majority_vote_window": 10,
+      "min_persistence_bars": 5
+    },
+    "transitions": {
+      "learning_rate": 0.05,
+      "prior_strength": 10.0
+    }
+  },
+  "preconditions": {
+    "P1_labels_causal": {
+      "DBC": true,
+      "DIA": true,
+      "EWG": true,
+      "EWJ": true,
+      "EWZ": true,
+      "IEF": true,
+      "LQD": true,
+      "MDY": true,
+      "SLV": true,
+      "TIP": true,
+      "VNQ": true,
+      "XLB": true,
+      "XLE": true,
+      "XLF": true,
+      "XLI": true,
+      "XLK": true,
+      "XLP": true,
+      "XLU": true,
+      "XLV": true,
+      "XLY": true
+    }
+  },
+  "price_spans": {
+    "DBC": [
+      "2006-02-06",
+      "2026-12-04"
+    ],
+    "DIA": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "EWG": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "EWJ": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "EWZ": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "IEF": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "LQD": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "MDY": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "SLV": [
+      "2006-04-28",
+      "2026-12-04"
+    ],
+    "TIP": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "VNQ": [
+      "2004-09-29",
+      "2026-12-04"
+    ],
+    "XLB": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "XLE": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "XLF": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "XLI": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "XLK": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "XLP": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "XLU": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "XLV": [
+      "2004-01-02",
+      "2026-12-04"
+    ],
+    "XLY": [
+      "2004-01-02",
+      "2026-12-04"
+    ]
+  },
+  "protocol": "research/validation_v2/PROTOCOL.md",
+  "sensitivity": {
+    "drawdown_threshold_0.03": {
+      "ci95_high": 0.1236394674,
+      "ci95_low": -0.05421752956,
+      "estimate": 0.04584236159,
+      "minimum_detectable_effect": 0.124798817,
+      "n_boot": 5000,
+      "outcome": "not_confirmed",
+      "statistic": "mean over assets of P(drawdown | Risk-Off) - P(drawdown | not Risk-Off)",
+      "std_error": 0.04457100608
+    },
+    "drawdown_threshold_0.08": {
+      "ci95_high": 0.14218293,
+      "ci95_low": 0.007472858713,
+      "estimate": 0.07160911345,
+      "minimum_detectable_effect": 0.09772121018,
+      "n_boot": 5000,
+      "outcome": "confirmed",
+      "statistic": "mean over assets of P(drawdown | Risk-Off) - P(drawdown | not Risk-Off)",
+      "std_error": 0.03490043221
+    },
+    "window_from_2022-01-01": {
+      "ci95_high": 0.09272032331,
+      "ci95_low": -0.08000612064,
+      "estimate": -0.004358771365,
+      "minimum_detectable_effect": 0.1245195108,
+      "n_boot": 5000,
+      "outcome": "not_confirmed",
+      "statistic": "mean over assets of P(drawdown | Risk-Off) - P(drawdown | not Risk-Off)",
+      "std_error": 0.04447125386
+    }
+  },
+  "window": {
+    "assets": 20,
+    "days": 1844,
+    "end": "2026-12-04",
+    "start": "2019-08-06"
+  }
+}

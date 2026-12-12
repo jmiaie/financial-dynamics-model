@@ -2,6 +2,7 @@
 
 import matplotlib
 import numpy as np
+import pandas as pd
 import pytest
 
 matplotlib.use("Agg")
@@ -9,13 +10,23 @@ import matplotlib.pyplot as plt
 
 from financial_dynamics.phase1_regimes.regime_definitions import get_default_centroids
 from financial_dynamics.pipeline import FinancialDynamicsPipeline
+from financial_dynamics.signals import Signal, SignalType
 from financial_dynamics.types import Regime
 from financial_dynamics.visualization.dashboard import SystemDashboard
 from financial_dynamics.visualization.phase_space import PhaseSpacePlotter
 from financial_dynamics.visualization.phase_space_3d import build_phase_space_3d
+from financial_dynamics.visualization.regime_duration import (
+    _extract_regime_runs,
+    build_regime_duration_chart,
+    build_regime_duration_chart_plotly,
+)
 from financial_dynamics.visualization.regime_vol_map import (
     build_regime_vol_map,
     build_regime_vol_map_plotly,
+)
+from financial_dynamics.visualization.signal_timeline import (
+    build_signal_timeline,
+    build_signal_timeline_plotly,
 )
 from financial_dynamics.visualization.trajectory import TrajectoryPlotter
 from financial_dynamics.visualization.vector_field import VectorFieldPlotter
@@ -239,6 +250,23 @@ class TestSystemDashboard:
         assert output.exists()
         plt.close("all")
 
+    def test_warmup_only_results_do_not_crash(self):
+        n = 30
+        df = pd.DataFrame(
+            {
+                "open": np.linspace(100, 103, n),
+                "high": np.linspace(101, 104, n),
+                "low": np.linspace(99, 102, n),
+                "close": np.linspace(100.5, 103.5, n),
+                "volume": np.full(n, 1000),
+            }
+        )
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        fig = SystemDashboard(pipeline).plot(df, results)
+        assert fig is not None
+        plt.close(fig)
+
 
 class TestRegimeVolMap:
     @pytest.fixture
@@ -299,6 +327,31 @@ class TestRegimeVolMap:
         figures = build_regime_vol_map_plotly(sparse)
         assert figures == {}
 
+    def test_warmup_only_pipeline_output_does_not_keyerror(self):
+        n = 30
+        df = pd.DataFrame(
+            {
+                "open": np.linspace(100, 103, n),
+                "high": np.linspace(101, 104, n),
+                "low": np.linspace(99, 102, n),
+                "close": np.linspace(100.5, 103.5, n),
+                "volume": np.full(n, 1000),
+            }
+        )
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        fig = build_regime_vol_map(results, pipeline)
+        assert isinstance(fig, plt.Figure)
+        plt.close(fig)
+        assert build_regime_vol_map_plotly(results, pipeline) == {}
+
+    def test_missing_feature_column_does_not_keyerror(self):
+        sparse = pd.DataFrame({"risk_adjusted_regime": ["CALM_TREND"] * 20})
+        fig = build_regime_vol_map(sparse)
+        assert isinstance(fig, plt.Figure)
+        plt.close(fig)
+        assert build_regime_vol_map_plotly(sparse) == {}
+
     def test_plotly_dark_template(self, pipeline_results):
         results, pipeline = pipeline_results
         figures = build_regime_vol_map_plotly(results, pipeline)
@@ -315,3 +368,313 @@ class TestRegimeVolMap:
 
         assert callable(build_regime_vol_map)
         assert callable(build_regime_vol_map_plotly)
+
+
+class TestRegimeDuration:
+    @pytest.fixture
+    def pipeline_results(self, synthetic_ohlcv):
+        df, _ = synthetic_ohlcv
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        return results, pipeline
+
+    def test_matplotlib_returns_figure(self, pipeline_results):
+        results, _ = pipeline_results
+        fig = build_regime_duration_chart(results)
+        assert isinstance(fig, plt.Figure)
+        assert len(fig.axes) >= 3
+        plt.close(fig)
+
+    def test_matplotlib_insufficient_data(self):
+        import pandas as pd
+
+        sparse = pd.DataFrame({"risk_adjusted_regime": ["CALM_TREND"] * 3})
+        fig = build_regime_duration_chart(sparse)
+        assert isinstance(fig, plt.Figure)
+        plt.close(fig)
+
+    def test_plotly_returns_dict(self, pipeline_results):
+        results, _ = pipeline_results
+        figures = build_regime_duration_chart_plotly(results)
+        assert isinstance(figures, dict)
+        expected_keys = {"avg_duration", "duration_dist", "timeline"}
+        assert expected_keys == set(figures.keys())
+
+    def test_plotly_figures_have_data(self, pipeline_results):
+        results, _ = pipeline_results
+        figures = build_regime_duration_chart_plotly(results)
+        for key, fig in figures.items():
+            assert len(fig.data) >= 1, f"{key} has no traces"
+
+    def test_plotly_insufficient_data(self):
+        import pandas as pd
+
+        sparse = pd.DataFrame({"risk_adjusted_regime": ["CALM_TREND"] * 3})
+        figures = build_regime_duration_chart_plotly(sparse)
+        assert figures == {}
+
+    def test_extract_regime_runs(self):
+        data = pd.DataFrame(
+            {
+                "risk_adjusted_regime": [
+                    "CALM_TREND",
+                    "CALM_TREND",
+                    "CALM_TREND",
+                    "VOLATILE_TREND",
+                    "VOLATILE_TREND",
+                    "CHOP",
+                ]
+            }
+        )
+        runs = _extract_regime_runs(data)
+        assert len(runs) == 3
+        assert runs[0]["regime"] == "CALM_TREND"
+        assert runs[0]["duration"] == 3
+        assert runs[1]["regime"] == "VOLATILE_TREND"
+        assert runs[1]["duration"] == 2
+        assert runs[2]["regime"] == "CHOP"
+        assert runs[2]["duration"] == 1
+
+    def test_extract_regime_runs_single(self):
+        data = pd.DataFrame({"risk_adjusted_regime": ["RISK_OFF"] * 20})
+        runs = _extract_regime_runs(data)
+        assert len(runs) == 1
+        assert runs[0]["duration"] == 20
+
+    def test_extract_regime_runs_empty(self):
+        data = pd.DataFrame({"risk_adjusted_regime": pd.Series([], dtype=str)})
+        runs = _extract_regime_runs(data)
+        assert runs == []
+
+    def test_matplotlib_full_pipeline(self, pipeline_results):
+        results, _ = pipeline_results
+        fig = build_regime_duration_chart(results)
+        assert isinstance(fig, plt.Figure)
+        titles = [ax.get_title() for ax in fig.axes]
+        assert any("Duration" in t or "Timeline" in t for t in titles)
+        plt.close(fig)
+
+    def test_plotly_dark_template(self, pipeline_results):
+        results, _ = pipeline_results
+        figures = build_regime_duration_chart_plotly(results)
+        for key, fig in figures.items():
+            bg = fig.layout.template.layout.paper_bgcolor
+            assert bg is not None or "rgb(17,17,17)" in str(fig.layout.template), (
+                f"{key} not dark themed"
+            )
+
+    def test_exports_available(self):
+        from financial_dynamics.visualization import (
+            build_regime_duration_chart,
+            build_regime_duration_chart_plotly,
+        )
+
+        assert callable(build_regime_duration_chart)
+        assert callable(build_regime_duration_chart_plotly)
+
+
+class TestSignalTimeline:
+    @pytest.fixture
+    def pipeline_with_signals(self, synthetic_ohlcv):
+        from financial_dynamics.signals.detector import SignalDetector
+        from financial_dynamics.types import BarState, RegimeProbabilities
+
+        df, _ = synthetic_ohlcv
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+
+        detector = SignalDetector()
+        signals = []
+        for idx, row in results.iterrows():
+            bar_state = BarState(
+                timestamp=idx,
+                ohlcv=row.to_dict(),
+                stabilized_regime=Regime[row["stabilized_regime"]]
+                if pd.notna(row.get("stabilized_regime"))
+                else None,
+                risk_adjusted_regime=Regime[row["risk_adjusted_regime"]]
+                if pd.notna(row.get("risk_adjusted_regime"))
+                else None,
+            )
+            prob_cols = [f"post_prob_{r.name}" for r in Regime]
+            if all(col in row.index for col in prob_cols):
+                bar_state.posterior_probabilities = RegimeProbabilities(probs=row[prob_cols].values)
+            signals.extend(detector.check(bar_state))
+
+        return results, signals
+
+    def test_matplotlib_returns_figure(self, pipeline_with_signals):
+        results, signals = pipeline_with_signals
+        fig = build_signal_timeline(results, signals)
+        assert isinstance(fig, plt.Figure)
+        assert len(fig.axes) >= 2
+        plt.close(fig)
+
+    def test_matplotlib_empty_signals(self, synthetic_ohlcv):
+        df, _ = synthetic_ohlcv
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        fig = build_signal_timeline(results, [])
+        assert isinstance(fig, plt.Figure)
+        plt.close(fig)
+
+    def test_matplotlib_uses_detector_bar_index(self):
+        results = pd.DataFrame(
+            {
+                "feat_volatility": [0.1, 0.2, 0.3],
+                "risk_adjusted_regime": ["CALM_TREND"] * 3,
+            },
+            index=[10, 20, 30],
+        )
+        signals = [
+            Signal(
+                SignalType.REGIME_CHANGE,
+                Regime.VOLATILE_TREND,
+                Regime.CALM_TREND,
+                0.8,
+                "changed",
+                bar_index=2,
+            )
+        ]
+
+        fig = build_signal_timeline(results, signals)
+
+        marker_offsets = fig.axes[0].collections[0].get_offsets()
+        assert marker_offsets[0, 0] == 20
+        assert marker_offsets[0, 1] == 0.2
+        plt.close(fig)
+
+    def test_plotly_returns_dict(self, pipeline_with_signals):
+        results, signals = pipeline_with_signals
+        figures = build_signal_timeline_plotly(results, signals)
+        assert isinstance(figures, dict)
+        if signals:
+            assert "price_signals" in figures
+            assert "event_scatter" in figures
+
+    def test_plotly_empty_signals(self, synthetic_ohlcv):
+        df, _ = synthetic_ohlcv
+        pipeline = FinancialDynamicsPipeline()
+        results = pipeline.run(df)
+        figures = build_signal_timeline_plotly(results, [])
+        assert figures == {}
+
+    def test_plotly_uses_detector_bar_index_for_latest_bar(self):
+        results = pd.DataFrame(
+            {"feat_volatility": [0.1, 0.2, 0.3]},
+            index=[10, 20, 30],
+        )
+        signals = [
+            Signal(
+                SignalType.REGIME_CHANGE,
+                Regime.VOLATILE_TREND,
+                Regime.CALM_TREND,
+                0.8,
+                "changed",
+                bar_index=3,
+            )
+        ]
+
+        figures = build_signal_timeline_plotly(results, signals)
+
+        marker_trace = figures["price_signals"].data[1]
+        assert list(marker_trace.x) == [30]
+        assert list(marker_trace.y) == [0.3]
+
+    def test_plotly_dark_template(self, pipeline_with_signals):
+        results, signals = pipeline_with_signals
+        figures = build_signal_timeline_plotly(results, signals)
+        for key, fig in figures.items():
+            bg = fig.layout.template.layout.paper_bgcolor
+            assert bg is not None or "rgb(17,17,17)" in str(fig.layout.template), (
+                f"{key} not dark themed"
+            )
+
+    def test_exports_available(self):
+        from financial_dynamics.visualization import (
+            build_signal_timeline,
+            build_signal_timeline_plotly,
+        )
+
+        assert callable(build_signal_timeline)
+        assert callable(build_signal_timeline_plotly)
+
+
+def _regime_names(results: pd.DataFrame) -> list[str | None]:
+    column = results["risk_adjusted_regime"].tolist()
+    return [None if pd.isna(value) else str(value) for value in column]
+
+
+class TestStreamlitPipelineIsolation:
+    def test_each_call_gets_an_independent_pipeline(self, synthetic_ohlcv):
+        from app import get_pipeline
+
+        df, _ = synthetic_ohlcv
+        first = get_pipeline()
+        second = get_pipeline()
+        assert first is not second
+
+        first.run(df)
+        assert first._bar_count == len(df)
+        assert first.forecast() is not None
+        assert second._bar_count == 0
+        assert second.forecast() is None
+
+    def test_concurrent_runs_match_their_own_data(self, calm_trend_data, volatile_trend_data):
+        import threading
+
+        from app import get_pipeline
+
+        frames = {"calm": calm_trend_data, "volatile": volatile_trend_data}
+        sequential = {
+            name: _regime_names(get_pipeline().run(frame)) for name, frame in frames.items()
+        }
+        concurrent: dict[str, list[str | None]] = {}
+        barrier = threading.Barrier(2)
+
+        def _run(name: str) -> None:
+            barrier.wait()
+            concurrent[name] = _regime_names(get_pipeline().run(frames[name]))
+
+        threads = [threading.Thread(target=_run, args=(name,)) for name in frames]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        assert concurrent == sequential
+
+
+class TestStreamlitRegimeHeader:
+    def test_warmup_only_does_not_raise(self):
+        from app import _latest_regime_confidence, plot_features, plot_regime_probabilities
+
+        n = 30
+        df = pd.DataFrame(
+            {
+                "open": np.linspace(100, 103, n),
+                "high": np.linspace(101, 104, n),
+                "low": np.linspace(99, 102, n),
+                "close": np.linspace(100.5, 103.5, n),
+                "volume": np.full(n, 1000),
+            }
+        )
+        results = FinancialDynamicsPipeline().run(df)
+        regime, confidence = _latest_regime_confidence(results)
+        assert regime is None
+        assert confidence == 0.0
+        assert plot_features(results) is None
+        assert plot_regime_probabilities(results) is None
+
+    def test_trailing_nan_uses_last_classified(self, synthetic_ohlcv):
+        from app import _latest_regime_confidence
+
+        df, _ = synthetic_ohlcv
+        df = df.copy()
+        df.loc[df.index[-1], "close"] = np.nan
+        results = FinancialDynamicsPipeline().run(df)
+        regime, confidence = _latest_regime_confidence(results)
+        assert regime is not None
+        assert 0.0 <= confidence <= 1.0
+        last_valid = results["risk_adjusted_regime"].dropna().iloc[-1]
+        assert regime.name == last_valid

@@ -87,6 +87,44 @@ def fetch_ohlcv(
     return validate_ohlcv_frame(df)
 
 
+_INTRADAY_SUFFIXES = ("m", "h")
+
+
+def _align_reference(
+    reference: pd.Series,
+    target_index: pd.Index,
+    interval: str,
+) -> pd.Series:
+    """Align a reference-asset close series onto the primary asset's index.
+
+    Exchanges stamp bars in their own time zone, so the same session carries
+    different timestamps for, say, SPY (New York) and ^VIX (Chicago). Matching
+    on exact timestamps then yields an all-NaN column. Daily and longer bars
+    are matched on the session date; intraday bars are matched on the instant
+    in UTC, carrying the last known reference value forward.
+    """
+    if not isinstance(reference.index, pd.DatetimeIndex) or not isinstance(
+        target_index, pd.DatetimeIndex
+    ):
+        return reference.reindex(target_index)
+
+    if interval.endswith(_INTRADAY_SUFFIXES):
+        if reference.index.tz is None or target_index.tz is None:
+            return reference.reindex(target_index, method="ffill")
+        ref_utc = reference.copy()
+        ref_utc.index = reference.index.tz_convert("UTC")
+        aligned = ref_utc.reindex(target_index.tz_convert("UTC"), method="ffill")
+        aligned.index = target_index
+        return aligned
+
+    ref_dates = reference.copy()
+    ref_dates.index = reference.index.tz_localize(None).normalize()
+    ref_dates = ref_dates[~ref_dates.index.duplicated(keep="last")]
+    aligned = ref_dates.reindex(target_index.tz_localize(None).normalize(), method="ffill")
+    aligned.index = target_index
+    return aligned
+
+
 def fetch_multi_asset(
     symbol: str,
     reference_symbols: list[str],
@@ -124,7 +162,15 @@ def fetch_multi_asset(
             if not ref_df.empty:
                 ref_df.columns = [c.lower() for c in ref_df.columns]
                 col_name = f"ref_{ref_sym.replace('^', '')}_close"
-                df[col_name] = ref_df["close"].reindex(df.index)
+                aligned = _align_reference(ref_df["close"], df.index, interval)
+                if aligned.notna().sum() == 0:
+                    warnings.warn(
+                        f"Reference symbol '{ref_sym}' has no bars overlapping '{symbol}'; "
+                        f"skipping it.",
+                        stacklevel=2,
+                    )
+                    continue
+                df[col_name] = aligned
         except (KeyError, ValueError, AttributeError) as exc:
             warnings.warn(
                 f"Could not load reference symbol '{ref_sym}': {exc}",

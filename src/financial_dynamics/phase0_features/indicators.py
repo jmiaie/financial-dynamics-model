@@ -105,6 +105,14 @@ def compute_cross_asset_stress(
         if len(aligned) < window:
             continue
         rolling_corr = aligned["primary"].rolling(window, min_periods=window).corr(aligned["ref"])
+        # A flat series (a halted or forward-filled reference, or a run of
+        # identical closes) has zero variance, so its correlation is undefined
+        # and comes back NaN. Left as NaN it blanks every bar whose window
+        # still holds the flat run, and a reference that stays flat blanks the
+        # pipeline for good. A series that does not move cannot co-move, so a
+        # full window with an undefined correlation counts as zero stress.
+        full_window = pd.Series(np.arange(len(aligned)) >= window - 1, index=aligned.index)
+        rolling_corr = rolling_corr.mask(full_window & rolling_corr.isna(), 0.0)
         corrs.append(rolling_corr.abs().reindex(returns.index))
 
     if not corrs:

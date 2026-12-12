@@ -8,9 +8,9 @@
 [![PyPI version](https://img.shields.io/pypi/v/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![Python](https://img.shields.io/pypi/pyversions/financial-dynamics?style=flat-square)](https://pypi.org/project/financial-dynamics/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0d7377.svg?style=flat-square)](../LICENSE)
-[![Tests](https://img.shields.io/badge/tests-268%20passed-0d7377?style=flat-square)](#testes)
+[![Tests](https://img.shields.io/badge/tests-500%20passed-0d7377?style=flat-square)](#testes)
 [![Downloads](https://img.shields.io/pypi/dm/financial-dynamics?color=0d7377&style=flat-square)](https://pypi.org/project/financial-dynamics/)
-[![Coverage](https://img.shields.io/badge/coverage-98%25-0d7377?style=flat-square)](#testes)
+[![Coverage](https://img.shields.io/badge/coverage-93%25-0d7377?style=flat-square)](#testes)
 [![mypy](https://img.shields.io/badge/type%20checked-mypy-0d7377?style=flat-square)](https://mypy-lang.org/)
 [![Streamlit](https://img.shields.io/badge/demo-live-0d7377?style=flat-square&logo=streamlit)](https://financial-dynamics-model.streamlit.app)
 
@@ -22,12 +22,14 @@
 
 [English](../README.md) &nbsp;|&nbsp; [中文](README_zh.md) &nbsp;|&nbsp; [日本語](README_ja.md) &nbsp;|&nbsp; [한국어](README_ko.md) &nbsp;|&nbsp; [Español](README_es.md) &nbsp;|&nbsp; **[Portugues](README_pt.md)**
 
+<sub>As traduções podem estar desatualizadas; o README em inglês é a referência.</sub>
+
 ---
 
 <table>
 <tr>
-<td align="center"><strong>80.6%</strong><br><sub>Acuracia</sub></td>
-<td align="center"><strong>268</strong><br><sub>Testes</sub></td>
+<td align="center"><strong>9 ativos</strong><br><sub>Validação fora da amostra</sub></td>
+<td align="center"><strong>500</strong><br><sub>Testes</sub></td>
 <td align="center"><strong>5</strong><br><sub>Fases do Pipeline</sub></td>
 <td align="center"><strong>4</strong><br><sub>Regimes de Mercado</sub></td>
 <td align="center"><strong>12</strong><br><sub>Camadas 3D</sub></td>
@@ -35,6 +37,30 @@
 </table>
 
 </div>
+
+---
+
+## Status da validação
+
+Leia antes de confiar no resultado. Método completo e tabelas: [VALIDATION.md](VALIDATION.md). Roteiro: [ROADMAP.md](ROADMAP.md).
+
+- **Para que serve.** Testado fora da amostra em nove ativos desde 2013, o rótulo Risk-Off antecipa quedas de mais de 5% cerca de 1,7 vez mais do que o acaso, no mesmo nível de um quartil de volatilidade histórica, e muda menos de 8 vezes por ano (o quartil, 23). É um número da amostra de desenvolvimento: ao repetir o teste em 20 ativos não usados para construir os padrões, o efeito foi menor e **não foi confirmado** (veja VALIDATION.md).
+- **Para que não serve.** Não é um sinal de negociação: nenhum modelo testado, incluindo as referências, superou comprar e manter em retorno ajustado ao risco. O quartil de volatilidade histórica ainda explica mais da volatilidade do mês seguinte (27% contra 15%).
+- **Os quatro nomes de regime não são todos confiáveis.** Com dados reais, Risk-Off se comporta como o nome indica; Volatile Trend e Chop não se separam de Calm Trend como os nomes sugerem. Leia o resultado como "Risk-Off ou não".
+- **A referência sintética não se aplica mais aos valores padrão.** Os padrões da 2.0 foram ajustados com dados reais e têm desempenho de acaso na série sintética rotulada. Versões anteriores citavam 80,6% nessa série; era um número dentro da amostra e foi retirado.
+
+A calibração por ativo é opcional e acrescenta cerca de um ponto:
+
+```python
+from financial_dynamics import FinancialDynamicsPipeline, calibrate_unsupervised
+
+config = calibrate_unsupervised(training_df)        # não precisa de rótulos
+results = FinancialDynamicsPipeline(config).run(df)
+```
+
+Reproduza os resultados com dados reais com `python scripts/run_real_data_validation.py`.
+
+> **Não é aconselhamento de investimento.** É um software de pesquisa. Rótulos de regime, previsões e sinais são saídas do modelo, fornecidas como estão e sem garantia de exatidão. Não os use como única base de nenhuma decisão de negociação ou investimento.
 
 ---
 
@@ -180,50 +206,14 @@ python scripts/run_benchmark.py --config config/default.yaml
 
 ## Regimes de Mercado
 
-<table>
-<tr>
-<th width="180">Regime</th>
-<th>Caracteristicas</th>
-<th width="60">Assinatura de Features</th>
-<th width="160">Postura indicativa (ilustrativa)</th>
-</tr>
-<tr>
-<td>
-  <strong>Tendencia Calma</strong><br>
-  <sub>Baixo risco, direcional</sub>
-</td>
-<td>Baixa volatilidade, tendencia de alta forte, drawdown minimo, correlacoes estaveis</td>
-<td><code>[0.1, 0.8, 0.05, 0.1, 0.1]</code></td>
-<td>Acumulacao comprada</td>
-</tr>
-<tr>
-<td>
-  <strong>Tendencia Volatil</strong><br>
-  <sub>Alta energia, direcional</sub>
-</td>
-<td>Alta volatilidade, momentum direcional, recuperacoes apos quedas</td>
-<td><code>[0.8, 0.7, 0.3, 0.5, 0.6]</code></td>
-<td>Seguidor de tendencia</td>
-</tr>
-<tr>
-<td>
-  <strong>Lateralizacao (Chop)</strong><br>
-  <sub>Baixa energia, sem direcao</sub>
-</td>
-<td>Baixa volatilidade, tendencia fraca, reversao a media, movimento em faixa</td>
-<td><code>[0.4, 0.2, 0.15, 0.3, 0.3]</code></td>
-<td>Trading de faixa</td>
-</tr>
-<tr>
-<td>
-  <strong>Risk-Off (Aversao ao Risco)</strong><br>
-  <sub>Alto risco, defensivo</sub>
-</td>
-<td>Alta volatilidade, drawdowns profundos, clusters de choque, contagio de estresse</td>
-<td><code>[0.9, 0.3, 0.8, 0.9, 0.9]</code></td>
-<td>Hedge / defensivo</td>
-</tr>
-</table>
+| Regime | Significado pretendido | O que nove ativos mostram (fora da amostra) | Status |
+|---|---|---|---|
+| **Calm Trend** | Risco baixo, direcional | O estado padrão, escolhido em 77% dos dias. Volatilidade histórica 16,5%, volatilidade do mês seguinte 17,6%. | Experimental |
+| **Volatile Trend** | Muita energia, direcional | Não se distingue de Calm Trend: volatilidade histórica 16,2% contra 16,5%, e maior em apenas quatro dos nove ativos. | Experimental |
+| **Chop** | Pouca energia, sem direção | É escolhido em no máximo 1,4% dos dias em cada ativo. | Experimental |
+| **Risk-Off** | Risco alto, defensivo | Volatilidade histórica 37,2%, retorno de 60 dias −6,8%. A volatilidade do mês seguinte supera Calm Trend nos nove ativos, e uma queda de 5% ocorre em até um mês em 29% dos dias contra 20%. | **Parcialmente validado** |
+
+Os centroides iniciais estão em [`config/default.yaml`](../config/default.yaml). A coluna de saída `risk_state` (`RISK_OFF` ou `NOT_RISK_OFF`) é a visão de dois estados suportada. Perfis por ativo: [v2_regime_profile.csv](validation/v2_regime_profile.csv).
 
 ---
 
@@ -270,6 +260,7 @@ features:
   trend_window: 14             # Janela de regressao linear
   drawdown_window: 60          # Janela de pico movel
   normalization_method: zscore # zscore | minmax
+  normalization_window: null   # Janela de normalização: null = todo o histórico, ou as últimas N barras
 
 regimes:
   temperature: 1.0             # Temperatura softmax (menor = mais nitido)
@@ -286,6 +277,7 @@ stabilization:
 risk:
   riskoff_confirmation_count: 3  # Estressores necessarios para Risk-Off
   overextension_decay: 0.02      # Taxa de fadiga de regime
+  label_mode: held               # held | overlay (comportamento anterior à 2.0)
 ```
 
 ---
@@ -293,7 +285,7 @@ risk:
 ## Testes
 
 ```bash
-pytest tests/ -v                          # Todos os 268 testes
+pytest tests/ -v                          # Todos os 500 testes
 pytest tests/test_phase0_features.py -v   # Engenharia de features
 pytest tests/test_pipeline_integration.py # Ponta a ponta
 pytest tests/test_stress.py               # Estabilidade numerica

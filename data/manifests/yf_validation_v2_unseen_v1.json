@@ -1,0 +1,640 @@
+{
+  "dataset_id": "yf_validation_v2_unseen_v1",
+  "source": "yfinance",
+  "source_version": "1.8.0",
+  "symbols": [
+    "XLB",
+    "XLE",
+    "XLF",
+    "XLI",
+    "XLK",
+    "XLP",
+    "XLU",
+    "XLV",
+    "XLY",
+    "DIA",
+    "MDY",
+    "EWJ",
+    "EWG",
+    "EWZ",
+    "LQD",
+    "IEF",
+    "TIP",
+    "VNQ",
+    "SLV",
+    "DBC"
+  ],
+  "interval": "1d",
+  "requested_start": "2004-01-01",
+  "requested_end_exclusive": "2026-12-06",
+  "actual_start": {
+    "XLB": "2004-01-02",
+    "XLE": "2004-01-02",
+    "XLF": "2004-01-02",
+    "XLI": "2004-01-02",
+    "XLK": "2004-01-02",
+    "XLP": "2004-01-02",
+    "XLU": "2004-01-02",
+    "XLV": "2004-01-02",
+    "XLY": "2004-01-02",
+    "DIA": "2004-01-02",
+    "MDY": "2004-01-02",
+    "EWJ": "2004-01-02",
+    "EWG": "2004-01-02",
+    "EWZ": "2004-01-02",
+    "LQD": "2004-01-02",
+    "IEF": "2004-01-02",
+    "TIP": "2004-01-02",
+    "VNQ": "2004-09-29",
+    "SLV": "2006-04-28",
+    "DBC": "2006-02-06"
+  },
+  "actual_end": {
+    "XLB": "2026-12-04",
+    "XLE": "2026-12-04",
+    "XLF": "2026-12-04",
+    "XLI": "2026-12-04",
+    "XLK": "2026-12-04",
+    "XLP": "2026-12-04",
+    "XLU": "2026-12-04",
+    "XLV": "2026-12-04",
+    "XLY": "2026-12-04",
+    "DIA": "2026-12-04",
+    "MDY": "2026-12-04",
+    "EWJ": "2026-12-04",
+    "EWG": "2026-12-04",
+    "EWZ": "2026-12-04",
+    "LQD": "2026-12-04",
+    "IEF": "2026-12-04",
+    "TIP": "2026-12-04",
+    "VNQ": "2026-12-04",
+    "SLV": "2026-12-04",
+    "DBC": "2026-12-04"
+  },
+  "row_counts": {
+    "XLB": 5768,
+    "XLE": 5768,
+    "XLF": 5768,
+    "XLI": 5768,
+    "XLK": 5768,
+    "XLP": 5768,
+    "XLU": 5768,
+    "XLV": 5768,
+    "XLY": 5768,
+    "DIA": 5768,
+    "MDY": 5768,
+    "EWJ": 5768,
+    "EWG": 5768,
+    "EWZ": 5768,
+    "LQD": 5768,
+    "IEF": 5768,
+    "TIP": 5768,
+    "VNQ": 5582,
+    "SLV": 5184,
+    "DBC": 5241
+  },
+  "missing_counts": {
+    "XLB": 0,
+    "XLE": 0,
+    "XLF": 0,
+    "XLI": 0,
+    "XLK": 0,
+    "XLP": 0,
+    "XLU": 0,
+    "XLV": 0,
+    "XLY": 0,
+    "DIA": 0,
+    "MDY": 0,
+    "EWJ": 0,
+    "EWG": 0,
+    "EWZ": 0,
+    "LQD": 0,
+    "IEF": 0,
+    "TIP": 0,
+    "VNQ": 0,
+    "SLV": 0,
+    "DBC": 0
+  },
+  "actions": {
+    "XLB": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 91
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 1
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "XLE": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 92
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 1
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "XLF": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 91
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 1
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "XLI": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 91
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "XLK": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 82
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 1
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "XLP": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 91
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "XLU": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 91
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 1
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "XLV": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 92
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "XLY": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 91
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 1
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "DIA": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 275
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "MDY": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 90
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "EWJ": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 41
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 1
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "EWG": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 32
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "EWZ": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 50
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "LQD": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 273
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "IEF": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 274
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "TIP": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 202
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "VNQ": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 88
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "SLV": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 1
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    },
+    "DBC": {
+      "dividends": {
+        "present": true,
+        "nonzero_count": 9
+      },
+      "stock_splits": {
+        "present": true,
+        "nonzero_count": 0
+      },
+      "capital_gains": {
+        "present": true,
+        "nonzero_count": 0
+      }
+    }
+  },
+  "retrieval_timestamp_utc": "2026-12-05T23:57:30Z",
+  "freeze_timestamp_utc": "2026-12-05T23:57:38Z",
+  "status": "DATA FROZEN",
+  "sha256": {
+    "DBC.csv": "ba585fc27fb99f42b7d60f873100cf0da923399ddbe64d22bb7ac4bce73de293",
+    "DIA.csv": "71e093c8605a91da74581114eba40f4ee08568c8cb34df3f11c1a46568f67d67",
+    "EWG.csv": "69744d7fb15e8df6af0c661df3b4571180b2731b3fd9a54d235481b85feeaeea",
+    "EWJ.csv": "149483bdf603d10a5340a084beac12c24679db84cdbbfc679325cad2bfa6869f",
+    "EWZ.csv": "dda11895fd0f4aecb77599e36822275067338800092c4f4289ffdac22df7e9b6",
+    "IEF.csv": "dc28a296ae36b51e57616d898be9b26831df6cfade6ea2c57e0b97cbb62e34a1",
+    "LQD.csv": "0726666fb0a644ecf983bb2b17f1d7692593695803f0cdb3a0df54838622f464",
+    "MDY.csv": "403ce5860fc1384f8a761f5fd0e482853acbeb10d4320c473f54e8a0e8411d7f",
+    "SLV.csv": "872f3a5e863cdc97c50de0bfc6c8feb9ec6200e533716f70059c3eb6ee287258",
+    "TIP.csv": "742c3e065639135df3694e55740bbf65c965245cec2a5087bfb0f01828322e4b",
+    "VNQ.csv": "419e5295dcfc36e6e8085beccc55eec03c1d457ad4d36d41f067e91414cd838a",
+    "XLB.csv": "c162ceb5a8c6f5c92c444f34c44887dc8757aa172038535783a9e19a9a440acf",
+    "XLE.csv": "8bc316e283e900c0586c5c733ec176eff2e0754205ee02a186868b6dd9bc6bd9",
+    "XLF.csv": "4b3d164980c901a7ca2fd3f478fe41970bec270920537b7e58b58a9b79aa10fb",
+    "XLI.csv": "95dc6561264d9a03fece3141bc7a4e4f0bb9920f254c2f9543612086c3b9cbcd",
+    "XLK.csv": "409224967be728e34e921d6e9e36497f579e2828149870a9cfe8226e2aab2b3d",
+    "XLP.csv": "a142ef61bff40de3fc59f8a978e2c6993a471a82b19a2d20f2f83317b7dead5d",
+    "XLU.csv": "f84483a5b1637791b58a455c4aa0743bcd43abe4b0dea1487dd115f92d7c163f",
+    "XLV.csv": "b3897dd0bfd0cd43fb5714663a47c75c8b4ed67cda0094a65fe9e8205f6fa278",
+    "XLY.csv": "9b1625249b8cd736ca66faadb89a553cb77e9d52ff6d8749f6c24b586354c372",
+    "dataset_canonical": "92fadd7a1efea3564484f29c3957165754aa1405f56140eac25ae1eedf8fa972"
+  },
+  "parameters": {
+    "start": "2004-01-01",
+    "end": "2026-12-06",
+    "interval": "1d",
+    "auto_adjust": true,
+    "actions": true,
+    "repair": false,
+    "keepna": true,
+    "threads": false,
+    "group_by": "column"
+  },
+  "per_symbol_columns": {
+    "XLB": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "XLE": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "XLF": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "XLI": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "XLK": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "XLP": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "XLU": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "XLV": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "XLY": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "DIA": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "MDY": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "EWJ": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "EWG": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "EWZ": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "LQD": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "IEF": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "TIP": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "VNQ": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "SLV": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ],
+    "DBC": [
+      "Capital Gains",
+      "Close",
+      "Dividends",
+      "High",
+      "Low",
+      "Open",
+      "Stock Splits",
+      "Volume"
+    ]
+  },
+  "notes": "Frozen after local acquisition+validation. Raw CSVs remain gitignored under data/raw/. Re-acquire with the same parameters and compare dataset_canonical if regenerating."
+}

@@ -79,7 +79,9 @@ def main() -> None:
     if args.data and args.labels:
         print(f"\nLoading data from {args.data}")
         df = pd.read_csv(args.data, index_col=0, parse_dates=True)
-        true_labels = pd.read_csv(args.labels, index_col=0, squeeze=False).iloc[:, 0]
+        # pandas 2 removed read_csv(squeeze=...). Parse label dates the same
+        # way as prices so date-indexed CSVs align in evaluate().
+        true_labels = pd.read_csv(args.labels, index_col=0, parse_dates=True).iloc[:, 0]
         print(f"  {len(df)} bars loaded")
     else:
         from scripts.generate_synthetic_data import generate_synthetic_ohlcv
@@ -111,7 +113,8 @@ def main() -> None:
     if args.rolling:
         print(f"\n  Rolling evaluation (window={args.window_size}, step={args.step_size}):")
         rolling = evaluator.evaluate_rolling(
-            df, true_labels,
+            df,
+            true_labels,
             window_size=args.window_size,
             step_size=args.step_size,
         )
