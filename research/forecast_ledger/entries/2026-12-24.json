@@ -1,0 +1,118 @@
+{
+  "as_of_date": "2026-12-24",
+  "assets": {
+    "GLD": {
+      "forecasts": {
+        "1": {
+          "ewma": 0.0002619653306,
+          "fdm": 8.888820937e-05,
+          "unconditional": 0.000108644552,
+          "vol_bucket": 0.0001892082128
+        },
+        "5": {
+          "ewma": 0.001309826653,
+          "fdm": 0.0004561246737,
+          "unconditional": 0.0005434070073,
+          "vol_bucket": 0.0009296700023
+        }
+      },
+      "regime_label": "CHOP",
+      "vol_bucket": "VOL_Q4"
+    },
+    "IWM": {
+      "forecasts": {
+        "1": {
+          "ewma": 0.0001778692453,
+          "fdm": 0.0002069817953,
+          "unconditional": 0.0001971991416,
+          "vol_bucket": 0.0001643850251
+        },
+        "5": {
+          "ewma": 0.0008893462263,
+          "fdm": 0.001094047472,
+          "unconditional": 0.0009864822412,
+          "vol_bucket": 0.0008169317705
+        }
+      },
+      "regime_label": "VOLATILE_TREND",
+      "vol_bucket": "VOL_Q3"
+    },
+    "QQQ": {
+      "forecasts": {
+        "1": {
+          "ewma": 0.0004518890042,
+          "fdm": 0.0001933027905,
+          "unconditional": 0.000196186043,
+          "vol_bucket": 0.0004019319074
+        },
+        "5": {
+          "ewma": 0.002259445021,
+          "fdm": 0.0009897834262,
+          "unconditional": 0.00098124154,
+          "vol_bucket": 0.001968994474
+        }
+      },
+      "regime_label": "VOLATILE_TREND",
+      "vol_bucket": "VOL_Q4"
+    },
+    "SPY": {
+      "forecasts": {
+        "1": {
+          "ewma": 0.0002203167551,
+          "fdm": 0.0002236955378,
+          "unconditional": 0.00012383947,
+          "vol_bucket": 0.000311917794
+        },
+        "5": {
+          "ewma": 0.001101583776,
+          "fdm": 0.001184706299,
+          "unconditional": 0.0006191259933,
+          "vol_bucket": 0.001543515203
+        }
+      },
+      "regime_label": "RISK_OFF",
+      "vol_bucket": "VOL_Q4"
+    },
+    "TLT": {
+      "forecasts": {
+        "1": {
+          "ewma": 4.24988802e-05,
+          "fdm": 7.043911669e-05,
+          "unconditional": 8.566627075e-05,
+          "vol_bucket": 5.336036905e-05
+        },
+        "5": {
+          "ewma": 0.000212494401,
+          "fdm": 0.0003590050796,
+          "unconditional": 0.0004281703067,
+          "vol_bucket": 0.0002697965828
+        }
+      },
+      "regime_label": "CHOP",
+      "vol_bucket": "VOL_Q2"
+    }
+  },
+  "code_commit": "093cd35f6f9fb893d6edbcf46f8173a12538716f",
+  "config_sha256": "299b1ed0dffc77afc685721c27a261a61b6a7ef1d1a1734af2062cfba5001b16",
+  "created_utc": "2026-12-26T07:20:35Z",
+  "dropped_incomplete_trailing_rows": {
+    "GLD": 0,
+    "IWM": 0,
+    "QQQ": 0,
+    "SPY": 0,
+    "TLT": 0
+  },
+  "input_sha256": {
+    "GLD.csv": "ac5ccffc28f927e4fda7fd86f486db2debce75662bb12cef9c99058239b5bf07",
+    "IWM.csv": "7bac426f325e5001602c12424178bfab368fdb0e4213abb2b74f88d58120d4a8",
+    "QQQ.csv": "65967d05bf7571f9d53d85f4fd2ff2d559b2f1412a1af8607856aafac9ce66a8",
+    "SPY.csv": "afaa3194a79ac95f073731cb8050256a8e0830e0e0b6a66038f8629900170f27",
+    "TLT.csv": "9c3de16b089b7b24a1cac630549ce4fea900931a0a8f825b26766f158d616963"
+  },
+  "min_count": 20,
+  "previous_entry_sha256": "178ce74d549413fef6da292b2d85c064968dac49eea40bfd432925b97bd08a65",
+  "protocol": "research/forecast_ledger/PROTOCOL.md",
+  "schema": 1,
+  "series_id": "fdm-vol-v1",
+  "trigger": "schedule"
+}
