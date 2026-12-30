@@ -132,20 +132,20 @@ Most regime detection tools are either black-box neural networks or simplistic t
 Every probability is traceable. Every transition is explainable. Every signal has a clear mathematical origin.
 
 ```
-                         ┌─────────────────────────────────┐
-                         │     Financial Dynamics Model     │
-                         └────────────────┬────────────────┘
-                                          │
-              ┌───────────────────────────┼───────────────────────────┐
-              │                           │                           │
-     ┌────────▼────────┐        ┌────────▼────────┐        ┌────────▼────────┐
-     │   Python API    │        │   Streamlit App  │        │    CLI Tools    │
-     │                 │        │                  │        │                 │
-     │ pipeline.run()  │        │  Interactive 3D  │        │  run_pipeline   │
-     │ pipeline.step() │        │  Live Charts     │        │  run_backtest   │
-     │ pipeline.fore-  │        │  Regime Alerts   │        │  run_calibrate  │
-     │   cast()        │        │  Forecasts       │        │  run_benchmark  │
-     └─────────────────┘        └──────────────────┘        └─────────────────┘
+                      +-----------------------------+
+                      |  Financial Dynamics Model   |
+                      +--------------+--------------+
+                                     |
+           +-------------------------+-------------------------+
+           |                         |                         |
++----------+----------+   +----------+----------+   +----------+----------+
+|     Python API      |   |    Streamlit App    |   |      CLI Tools      |
+|                     |   |                     |   |                     |
+|   pipeline.run()    |   |   Interactive 3D    |   |    run_pipeline     |
+|   pipeline.step()   |   |     Live Charts     |   |    run_backtest     |
+| pipeline.forecast() |   |    Regime Alerts    |   |    run_calibrate    |
+|                     |   |      Forecasts      |   |    run_benchmark    |
++---------------------+   +---------------------+   +---------------------+
 ```
 
 ---
@@ -244,45 +244,17 @@ python scripts/run_benchmark.py --config config/default.yaml
 
 ## Pipeline Architecture
 
-<div align="center">
-
-```
- ╔══════════════════════════════════════════════════════════════╗
- ║                     RAW OHLCV DATA                          ║
- ╚══════════════════════════╦═══════════════════════════════════╝
-                            ▼
- ┌──────────────────────────────────────────────────────────────┐
- │  PHASE 0 │ Feature Engineering                              │
- │          │ 5D normalized: vol · trend · drawdown · corr · shock │
- └──────────────────────────┬───────────────────────────────────┘
-                            ▼
- ┌──────────────────────────────────────────────────────────────┐
- │  PHASE 1 │ Centroid Classification                          │
- │          │ P(Sᵢ|Xₜ) = exp(−‖Xₜ − Cᵢ‖ / τ) / Z             │
- └──────────────────────────┬───────────────────────────────────┘
-                            ▼
- ┌──────────────────────────────────────────────────────────────┐
- │  PHASE 2 │ Bayesian Markov Transitions                      │
- │          │ P_post = P_centroid × T[prev, :] / Z              │
- │          │ Dirichlet prior · online learning                 │
- └──────────────────────────┬───────────────────────────────────┘
-                            ▼
- ┌──────────────────────────────────────────────────────────────┐
- │  PHASE 3 │ Temporal Stabilization                           │
- │          │ Hysteresis · persistence · majority vote          │
- └──────────────────────────┬───────────────────────────────────┘
-                            ▼
- ┌──────────────────────────────────────────────────────────────┐
- │  PHASE 4 │ Risk Conditioning                                │
- │          │ Risk-Off confirmation · overextension · chop loop │
- └──────────────────────────┬───────────────────────────────────┘
-                            ▼
- ╔══════════════════════════════════════════════════════════════╗
- ║              REGIME + CONFIDENCE + FORECAST                  ║
- ╚══════════════════════════════════════════════════════════════╝
-```
-
-</div>
+<table>
+  <tbody>
+    <tr><td colspan="2" align="center"><strong>RAW OHLCV DATA</strong></td></tr>
+    <tr><td><strong>PHASE 0</strong></td><td>Feature Engineering<br>5D normalized: vol · trend · drawdown · corr · shock</td></tr>
+    <tr><td><strong>PHASE 1</strong></td><td>Centroid Classification<br>P(Sᵢ|Xₜ) = exp(−‖Xₜ − Cᵢ‖ / τ) / Z</td></tr>
+    <tr><td><strong>PHASE 2</strong></td><td>Bayesian Markov Transitions<br>P_post = P_centroid × T[prev, :] / Z<br>Dirichlet prior · online learning</td></tr>
+    <tr><td><strong>PHASE 3</strong></td><td>Temporal Stabilization<br>Hysteresis · persistence · majority vote</td></tr>
+    <tr><td><strong>PHASE 4</strong></td><td>Risk Conditioning<br>Risk-Off confirmation · overextension · chop loop</td></tr>
+    <tr><td colspan="2" align="center"><strong>REGIME + CONFIDENCE + FORECAST</strong></td></tr>
+  </tbody>
+</table>
 
 ---
 
