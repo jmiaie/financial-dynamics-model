@@ -1,0 +1,178 @@
+{
+  "as_of_date": "2026-12-31",
+  "assets": {
+    "DBC": {
+      "close": 28.19000053,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    },
+    "DIA": {
+      "close": 494.2600098,
+      "regime_label": "CHOP",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q4"
+    },
+    "EWG": {
+      "close": 40.18999863,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    },
+    "EWJ": {
+      "close": 89.44999695,
+      "regime_label": "RISK_OFF",
+      "risk_state": "RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    },
+    "EWZ": {
+      "close": 29.90999985,
+      "regime_label": "RISK_OFF",
+      "risk_state": "RISK_OFF",
+      "vol_bucket": "VOL_Q1"
+    },
+    "IEF": {
+      "close": 89.62000275,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    },
+    "LQD": {
+      "close": 101.5699997,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q2"
+    },
+    "MDY": {
+      "close": 641.6199951,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    },
+    "SLV": {
+      "close": 38.02999878,
+      "regime_label": "RISK_OFF",
+      "risk_state": "RISK_OFF",
+      "vol_bucket": "VOL_Q4"
+    },
+    "TIP": {
+      "close": 103.4599991,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q1"
+    },
+    "VNQ": {
+      "close": 94.80999756,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q2"
+    },
+    "XLB": {
+      "close": 48.91999817,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    },
+    "XLE": {
+      "close": 62.74000168,
+      "regime_label": "VOLATILE_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    },
+    "XLF": {
+      "close": 54.90000153,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    },
+    "XLI": {
+      "close": 165.3899994,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q4"
+    },
+    "XLK": {
+      "close": 162.9900055,
+      "regime_label": "RISK_OFF",
+      "risk_state": "RISK_OFF",
+      "vol_bucket": "VOL_Q4"
+    },
+    "XLP": {
+      "close": 87.87999725,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    },
+    "XLU": {
+      "close": 42.61999893,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    },
+    "XLV": {
+      "close": 179.6600037,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    },
+    "XLY": {
+      "close": 116.8300018,
+      "regime_label": "CALM_TREND",
+      "risk_state": "NOT_RISK_OFF",
+      "vol_bucket": "VOL_Q3"
+    }
+  },
+  "code_commit": "c6383de9d8843463bd92f49abf5dc5778c52203f",
+  "config_sha256": "66c032ded9918b75a16fd949dc66a49e08ece4d8fc374971168a58505303c311",
+  "created_utc": "2027-01-02T07:51:47Z",
+  "dropped_incomplete_trailing_rows": {
+    "DBC": 0,
+    "DIA": 0,
+    "EWG": 0,
+    "EWJ": 0,
+    "EWZ": 0,
+    "IEF": 0,
+    "LQD": 0,
+    "MDY": 0,
+    "SLV": 0,
+    "TIP": 0,
+    "VNQ": 0,
+    "XLB": 0,
+    "XLE": 0,
+    "XLF": 0,
+    "XLI": 0,
+    "XLK": 0,
+    "XLP": 0,
+    "XLU": 0,
+    "XLV": 0,
+    "XLY": 0
+  },
+  "input_sha256": {
+    "DBC.csv": "a98ab2970e2fc9b24c3dba05d8c29dce88199919297bce5bede9b78fc9cada36",
+    "DIA.csv": "7ba10ddcdf63c4eb9bee484367c049723645158e395f578221b808f746f28ca3",
+    "EWG.csv": "61e57deae213da5adde8bf98cb09c56ed5935536d8e0234561f19e0367bf1900",
+    "EWJ.csv": "48079a32922c04180596a087f9a164fe152c17bd6564803a52298f524f4edc00",
+    "EWZ.csv": "d4dbb255a83c2c1c4a0df111c67430127961868fb8b5d268965167340be6e088",
+    "IEF.csv": "1e788942d69d28c97276c50675ce4a68e78df792fff6edc9bb428bff0037195b",
+    "LQD.csv": "375d856185ddf9583fc8e011bb35a46a1503484901742e87df2eb1d2de080b2d",
+    "MDY.csv": "0de1cc5e121694264a49a6575138669538bb27da6e5ee7a13874f6267ec6927c",
+    "SLV.csv": "4f6ec369ace6799f29fcc5301c21e76d255aa04af31b4de4e2f2c0672eb1275a",
+    "TIP.csv": "e1ef9298c3eac1067163dfdac5cd2bb280099b4dccf56fc028ddc93b6acbc847",
+    "VNQ.csv": "f27ccf2c7f366c0a46158b433276f3c30b668c597930f841c89c77022f6f5244",
+    "XLB.csv": "4a9190e4f2792e6280ebdbfb309664c75200de3a10e1fb4f6dd383464c6c4264",
+    "XLE.csv": "5c6a105e8e66dcac07ccad29166ed9e1421664197e54a923aab953d831be4466",
+    "XLF.csv": "f02033816ee596573d890f4d87cc1cfca2d8c5e5eb7c5cfe77fb652bf2f8f2fa",
+    "XLI.csv": "690f551177fca946e77d81ae40e3607275e6b2e3b9b4bba3505e74d3dec6a70c",
+    "XLK.csv": "8178f57e565bb0d75209c518abe31e0758d071d9bac26af23ec0324bce98912b",
+    "XLP.csv": "32ac3bac163911f45457c8479feec1728012cd6ee199958ce95957ecc418b60d",
+    "XLU.csv": "da51f40b44e8d85809c100eacb6c21b4879f15b1819f5cd64080af6b35f97754",
+    "XLV.csv": "4d5d8068e7afae4e5bccc0cef4141ed4558b2ea2df28be3076dcbc12639f4b5c",
+    "XLY.csv": "d77874808872f938512da9f887326f1b127588269149b4db27f584b4f20227f5"
+  },
+  "last_finished_session": "2027-01-01",
+  "previous_entry_sha256": "f497c994ad4515b90fa04d9a5f80d069896cb8d9dc51cc77e7c717cdb8e83184",
+  "protocol": "research/forecast_ledger_v2/PROTOCOL.md",
+  "schema": 1,
+  "series_id": "fdm-risk-v2",
+  "trigger": "schedule"
+}
